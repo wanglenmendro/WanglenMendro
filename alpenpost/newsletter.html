@@ -209,12 +209,15 @@
   <span class="kat">Newsletter</span>
   <h1>Der Morgen-Newsbrief</h1>
   <p style="color:var(--soft);max-width:56ch">Jeden Werktag um 6:30 Uhr: die wichtigsten Meldungen der Nacht und des Morgens, sauber belegt und verlinkt. Keine Werbung, Abmeldung jederzeit mit einem Klick.</p>
-  <form id="nlform" onsubmit="return nlOk(event)">
+  <form action="https://formsubmit.co/Wanglenmendro@gmail.com" method="POST">
     <label for="mail">E-Mail-Adresse</label>
-    <input id="mail" type="email" required placeholder="ihre-mail@example.com">
+    <input id="mail" type="email" name="email" required placeholder="ihre-mail@example.com">
+    <input type="hidden" name="_subject" value="Newsletter-Anmeldung — ALPENPOST">
+    <input type="hidden" name="_captcha" value="false">
+    <input type="hidden" name="_template" value="table">
+    <input type="hidden" name="_next" value="https://wanglen.ch/alpenpost/danke.html">
     <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
     <button type="submit">Newsletter abonnieren</button>
-    <p class="ok-msg" id="nlmsg"></p>
   </form>
 </main>
 
@@ -229,25 +232,6 @@
 </div></footer>
 <script>
 try{document.getElementById('datum').textContent=new Date().toLocaleDateString('de-CH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});}catch(e){}
-</script>
-<script>
-var NL_MAIL="Wanglenmendro@gmail.com";
-function nlOk(e){
-  e.preventDefault();
-  var m=document.getElementById('mail'),msg=document.getElementById('nlmsg');
-  msg.style.display='block';msg.style.color='';msg.textContent='Anmeldung wird übermittelt…';
-  fetch('https://formsubmit.co/ajax/'+encodeURIComponent(NL_MAIL),{
-    method:'POST',
-    headers:{'Content-Type':'application/json',Accept:'application/json'},
-    body:JSON.stringify({email:m.value,_captcha:'false',_subject:'Newsletter-Anmeldung — ALPENPOST'})
-  }).then(function(r){
-    if(r.ok){msg.style.color='#1a7a2e';msg.textContent='Danke! Deine Anmeldung wurde übermittelt — beim ersten Mal bitte die Bestätigungs-E-Mail einmalig bestätigen.';m.value='';}
-    else{throw new Error('bad');}
-  }).catch(function(){
-    msg.style.color='#B41111';msg.textContent='Die Übermittlung hat leider nicht funktioniert. Bitte versuche es später erneut.';
-  });
-  return false;
-}
 </script>
 </body>
 </html>
