@@ -502,8 +502,8 @@ function viewVorschlagen(examId){
         SUGGEST_TYPES.map(t=>'<option>'+esc(t)+'</option>').join("")+'</select></div>'+
       '<div class="field"><label for="s-title">Titel</label><input id="s-title" type="text" required placeholder="z. B. Lernziel: Ohmsches Gesetz"></div>'+
       '<div class="field"><label for="s-desc">Beschreibung</label><textarea id="s-desc" required placeholder="Was möchtest du beitragen oder vorschlagen?"></textarea></div>'+
-      '<div class="field"><label for="s-file">Datei oder Bild anhängen <span class="opt">(optional)</span></label><input id="s-file" type="file"></div>'+
-      '<p class="note-small">Hinweis: Dateien können nicht direkt über das Formular mitgesendet werden — bitte die Datei zusätzlich per E-Mail an '+esc(OWNER_EMAIL)+' schicken. Der Dateiname wird mit übermittelt.</p>'+
+      '<div class="field"><label for="s-file">Datei oder Bild anhängen <span class="opt">(optional — wird direkt mitgesendet)</span></label><input id="s-file" type="file" accept="image/*,.pdf,.doc,.docx,.txt"></div>'+
+      '<div id="s-file-status" class="note-small" style="display:none;margin:-8px 0 14px"></div>'+
       '<button class="btn btn-primary" type="submit">Absenden</button>'+
     '</form></div>';
   document.getElementById("sug-form").addEventListener("submit",ev=>{
@@ -516,8 +516,27 @@ function viewVorschlagen(examId){
     const entry = { id:"s"+Date.now(), exam:exam?exam.subject:"?", examId:exam?exam.id:"", type, title, desc,
       file:file?file.name:"", date:new Date().toLocaleDateString("de-CH"), status:"offen" };
     S.suggestions.unshift(entry); saveState(S);
-    gasSend({ name:"W4astudy-Vorschlag: "+title, email:"w4astudy@beitrag.local",
-      message:"NEUER BEITRAG AUF W4ASTUDY\n\nPrüfung: "+exam.subject+" ("+fmtDateShort(exam.date)+")\nArt: "+type+"\nTitel: "+title+"\nDatei: "+(file?file.name:"-")+"\n\nBeschreibung:\n"+desc });
+    const sendFile = () => {
+      const fields = { name:"W4astudy-Vorschlag: "+title, email:"w4astudy@beitrag.local",
+        message:"NEUER BEITRAG AUF W4ASTUDY\n\nPrüfung: "+exam.subject+" ("+fmtDateShort(exam.date)+")\nArt: "+type+"\nTitel: "+title+"\n\nBeschreibung:\n"+desc };
+      if(window._w4aFileData){
+        fields.fileName = window._w4aFileData.name;
+        fields.fileMime = window._w4aFileData.mime;
+        fields.fileData = window._w4aFileData.b64;
+      }
+      gasSend(fields);
+    };
+    if(file){
+      const reader = new FileReader();
+      reader.onload = () => {
+        window._w4aFileData = { name:file.name, mime:file.type||"application/octet-stream", b64:reader.result.split(",")[1] };
+        document.getElementById("s-file-status").style.display="block";
+        document.getElementById("s-file-status").textContent = "✓ "+file.name+" ("+Math.round(file.size/1024)+" KB) wird direkt mit der E-Mail an den Betreiber geschickt.";
+        sendFile();
+      };
+      reader.onerror = () => { toast("Datei konnte nicht gelesen werden — Beitrag wird ohne Anhang gesendet."); sendFile(); };
+      reader.readAsDataURL(file);
+    } else { sendFile(); }
     document.getElementById("sug-form-wrap").classList.add("hidden");
     const c = document.getElementById("sug-confirm");
     c.classList.remove("hidden");
