@@ -63,12 +63,11 @@
   .sec-head .eyebrow{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
   .prose p{color:var(--ink-soft);max-width:60ch;margin-bottom:16px}
 
-  .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:0}
-  @media(max-width:640px){.facts{grid-template-columns:1fr}}
+  .facts{display:grid;grid-template-columns:1fr;gap:0}
   .fact{display:flex;justify-content:space-between;gap:12px 24px;padding:16px 0;border-bottom:1px solid var(--line);font-size:15.5px}
   .fact dt,.fact dd{overflow-wrap:anywhere;min-width:0}
   .fact dd{text-align:right;max-width:60%}
-  .fact:nth-child(1),.fact:nth-child(2){border-top:1px solid var(--line)}
+  .fact:first-child{border-top:1px solid var(--line)}
   .fact dt{color:var(--ink-soft)}
   .fact dd{font-weight:600;text-align:right}
 
