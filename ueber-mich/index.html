@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Über mich — Tenzin (Wanglen)</title>
+<meta name="description" content="Wer hinter Wanglen's Website steckt: Tenzin — Gaming, Gym und Musik.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAFAF7;--surface:#FFFFFF;--ink:#17181A;--ink-soft:#5B5E63;
+    --line:#E7E6E0;--yellow:#F5C400;--yellow-deep:#D9AC00;--navy:#2B2B45;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"Instrument Sans",system-ui,sans-serif;
+    font-size:17px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--yellow);color:var(--navy)}
+  a{color:inherit}
+  a:focus-visible{outline:2px solid var(--yellow-deep);outline-offset:3px;border-radius:4px}
+  .wrap{max-width:900px;margin:0 auto;padding:0 24px}
+
+  header.site{border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;
+    background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:66px}
+  .brand{
+    font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:20px;
+    letter-spacing:-.02em;text-decoration:none;display:flex;align-items:center;gap:9px;
+  }
+  .brand .dot{width:14px;height:14px;border-radius:50%;background:var(--yellow);display:inline-block}
+  .nav a.back{text-decoration:none;font-weight:650;font-size:14.5px;color:var(--ink-soft);transition:color .15s}
+  .nav a.back:hover{color:var(--ink)}
+
+  .hero{padding:72px 0 56px;display:grid;grid-template-columns:auto 1fr;gap:44px;align-items:center}
+  @media(max-width:640px){.hero{grid-template-columns:1fr;gap:28px}}
+  .avatar{
+    width:160px;height:160px;border-radius:50%;
+    border:5px solid var(--yellow);box-shadow:0 14px 34px rgba(23,24,26,.14);
+    object-fit:cover;background:var(--surface);
+  }
+  .kicker{
+    display:inline-flex;align-items:center;gap:10px;
+    font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--navy);background:color-mix(in srgb,var(--yellow) 22%,transparent);
+    padding:7px 14px;border-radius:999px;margin-bottom:18px;
+  }
+  h1{
+    font-family:"Bricolage Grotesque",sans-serif;font-weight:650;
+    font-size:clamp(2.2rem,5.5vw,3.4rem);line-height:1.06;letter-spacing:-.035em;
+  }
+  h1 .hl{background:linear-gradient(transparent 62%,var(--yellow) 62%);border-radius:2px}
+  .lead{margin-top:16px;max-width:52ch;font-size:18px;color:var(--ink-soft)}
+
+  section.block{padding:56px 0;border-top:1px solid var(--line)}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;margin-bottom:30px;flex-wrap:wrap}
+  .sec-head h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:650;font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.03em}
+  .sec-head .eyebrow{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+  .prose p{color:var(--ink-soft);max-width:60ch;margin-bottom:16px}
+
+  .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:0}
+  @media(max-width:640px){.facts{grid-template-columns:1fr}}
+  .fact{display:flex;justify-content:space-between;gap:20px;padding:16px 0;border-bottom:1px solid var(--line);font-size:15.5px}
+  .fact:nth-child(1),.fact:nth-child(2){border-top:1px solid var(--line)}
+  .fact dt{color:var(--ink-soft)}
+  .fact dd{font-weight:600;text-align:right}
+
+  .chips{display:flex;gap:10px;flex-wrap:wrap}
+  .chip{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--surface);border:1px solid var(--line);border-radius:999px;
+    padding:10px 18px;font-weight:600;font-size:15px;
+  }
+  .chip .e{font-size:18px}
+
+  .links{display:flex;gap:13px;flex-wrap:wrap;margin-top:8px}
+  .btn{
+    display:inline-block;text-decoration:none;font-weight:650;font-size:15px;
+    padding:12px 24px;border-radius:999px;transition:transform .15s,box-shadow .15s,border-color .15s;
+  }
+  .btn.primary{background:var(--navy);color:#fff}
+  .btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(43,43,69,.25)}
+  .btn.ghost{background:var(--surface);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--ink)}
+
+  footer.site{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--ink-soft);font-size:14px}
+  footer.site .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  footer.site a{text-decoration:none}
+  footer.site a:hover{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap nav">
+    <a class="brand" href="../"><span class="dot" aria-hidden="true"></span>Wanglen</a>
+    <a class="back" href="../">← Zur Startseite</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <img class="avatar" src="https://avatars.githubusercontent.com/u/277524841?v=4" alt="Tenzins Profilbild" width="160" height="160">
+    <div>
+      <span class="kicker">Über mich</span>
+      <h1>Hallo, ich bin <span class="hl">Tenzin</span>.</h1>
+      <p class="lead">
+        Man kennt mich als Wanglen — ich zocke gern, gehe ins Gym und
+        mache Musik. Auf dieser Seite baue ich meine eigenen Spiele und Projekte.
+      </p>
+    </div>
+  </div>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Meine Welt</h2>
+        <span class="eyebrow">Womit ich wachse</span>
+      </div>
+      <div class="prose">
+        <p>
+          Gaming gehört für mich einfach dazu: In <strong>Minecraft</strong> baue ich,
+          was mir einfällt, in <strong>Roblox</strong> erkunde ich die Welten von
+          anderen — und in <strong>Fortnite</strong> heißt es: Boxkämpfe gewinnen,
+          Victory Royale abräumen.
+        </p>
+        <p>
+          Daneben geht es ab ins <strong>Gym</strong> — dort trainiere ich Körper und
+          Kopf gleichermaßen. Und Musik ist mein Ding: Egal ob ich zuhöre oder selbst
+          an Sounds bastle, ohne Musik geht bei mir nichts.
+        </p>
+        <p>
+          Alles davon fließt in <a href="../">Wanglen's Website</a> ein — dort entsteht
+          gerade der <strong>Wangle Clicker</strong>, und bald kommen Mini-Games und
+          ein eigener Merch-Shop dazu. Schau regelmäßig vorbei: Es wächst gerade.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>In Kürze</h2>
+        <span class="eyebrow">Fakten</span>
+      </div>
+      <dl class="facts">
+        <div class="fact"><dt>Name</dt><dd>Tenzin Wanglen Mendro Tsongkang</dd></div>
+        <div class="fact"><dt>Rufname</dt><dd>Wanglen</dd></div>
+        <div class="fact"><dt>Projekt</dt><dd>Wanglen's Website</dd></div>
+        <div class="fact"><dt>Aktuell am Bau</dt><dd>Wangle Clicker &amp; Shop</dd></div>
+        <div class="fact"><dt>Hobbys</dt><dd>Gaming &amp; Gym</dd></div>
+        <div class="fact"><dt>Mein Ding</dt><dd>Musik</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Lieblingsspiele</h2>
+        <span class="eyebrow">Aktuelle Rotation</span>
+      </div>
+      <div class="chips">
+        <span class="chip"><span class="e">⛏️</span> Minecraft</span>
+        <span class="chip"><span class="e">🧱</span> Roblox</span>
+        <span class="chip"><span class="e">🏆</span> Fortnite</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Finde mich</h2>
+        <span class="eyebrow">Kontakt</span>
+      </div>
+      <div class="links">
+        <a class="btn primary" href="https://github.com/wanglenmendro" target="_blank" rel="noopener">GitHub-Profil</a>
+        <a class="btn ghost" href="../">Wanglen's Website</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>© 2026 Wanglen's Website — Alle Rechte vorbehalten</span>
+    <span><a href="../">Startseite</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
