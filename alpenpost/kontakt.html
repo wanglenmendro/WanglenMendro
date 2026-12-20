@@ -209,18 +209,21 @@
   <span class="kat">Kontakt</span>
   <h1>Schreiben Sie der Redaktion</h1>
   <p style="color:var(--soft)">Leserbriefe, Korrekturhinweise und Presseanfragen sind willkommen. Korrekturhinweise werden vor Veröffentlichung geprüft.</p>
-  <form onsubmit="return ok(event)">
+  <h2 style="margin-top:30px">Direkt per E-Mail</h2>
+  <p><a class="btn primary" href="mailto:Wanglenmendro@gmail.com?subject=Kontakt%20%E2%80%94%20ALPENPOST" style="text-decoration:none;display:inline-block">E-Mail an die Redaktion schreiben</a></p>
+  <p style="font-size:14.5px;color:var(--soft);max-width:52ch">Öffnet dein Mail-Programm mit fertiger Empfängeradresse — Nachricht eintippen, absenden.</p>
+
+  <h2 style="margin-top:40px">Oder Nachricht hier vorbereiten</h2>
+  <form onsubmit="return sendKontakt(event)">
     <label for="name">Name</label>
     <input id="name" required placeholder="Ihr Name">
-    <label for="mail">E-Mail-Adresse</label>
-    <input id="mail" type="email" required placeholder="ihre-mail@example.com">
+    <label for="kmail">E-Mail-Adresse</label>
+    <input id="kmail" type="email" required placeholder="ihre-mail@example.com">
     <label for="msg">Nachricht</label>
     <textarea id="msg" rows="7" required placeholder="Ihre Nachricht an die Redaktion…"></textarea>
-    <button type="submit">Nachricht senden</button>
-    <p class="ok-msg" id="ok">Danke für Ihre Nachricht! Die Redaktion meldet sich so bald wie möglich. (Demo-Funktion)</p>
+    <button type="submit">Nachricht vorbereiten</button>
+    <p class="ok-msg" id="ok">Dein Mail-Programm öffnet sich mit der fertigen Nachricht — dort einfach absenden.</p>
   </form>
-  <h2 style="margin-top:44px">Redaktionsadresse</h2>
-  <p>ALPENPOST Redaktion<br>Herausgeber: Wanglen Mendro<br>PLZ und Ort: <em>wird bei Offiziellisierung ergänzt</em></p>
 </main>
 
 <footer class="site"><div class="wrap">
@@ -235,6 +238,20 @@
 <script>
 try{document.getElementById('datum').textContent=new Date().toLocaleDateString('de-CH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});}catch(e){}
 </script>
-<script>function ok(e){e.preventDefault();document.getElementById('ok').style.display='block';return false;}</script>
+<script>
+function sendKontakt(e){
+  e.preventDefault();
+  var n=document.getElementById('name').value,
+      m=document.getElementById('kmail').value,
+      t=document.getElementById('msg').value;
+  var body='Name: '+n+'
+E-Mail: '+m+'
+
+'+t;
+  location.href='mailto:Wanglenmendro@gmail.com?subject='+encodeURIComponent('Kontakt — ALPENPOST — '+n)+'&body='+encodeURIComponent(body);
+  document.getElementById('ok').style.display='block';
+  return false;
+}
+</script>
 </body>
 </html>
