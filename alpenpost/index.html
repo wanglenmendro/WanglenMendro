@@ -345,10 +345,26 @@
     <p>Jede Redaktionskonferenz als E-Mail: die wichtigsten Meldungen, sauber belegt. Abmeldung jederzeit mit einem Klick.</p>
   </div>
   <div>
-    <a class="btn primary" href="mailto:Wanglenmendro@gmail.com?subject=Newsletter-Anmeldung%20%E2%80%94%20ALPENPOST&body=Hiermit%20melde%20ich%20mich%20f%C3%BCr%20den%20Morgen-Newsbrief%20des%20ALPENPOST%20an.%0A%0AE-Mail%3A%20" style="text-decoration:none">Per E-Mail anmelden</a>
-    <p style="font-size:13.5px;color:var(--soft);margin-top:10px">Öffnet dein Mail-Programm mit fertig ausgefüllter Anmeldung — einfach absenden, fertig.</p>
+    <form id="nlform" onsubmit="return nlOk(event)">
+      <input type="email" id="nlmail" placeholder="ihre-mail@example.com" required aria-label="E-Mail-Adresse">
+      <button type="submit">Anmelden</button>
+    </form>
+    <p class="nl-ok" id="nlmsg"></p>
+    <p style="font-size:13.5px;color:var(--soft);margin-top:8px">Oder <a href="mailto:Wanglenmendro@gmail.com?subject=Newsletter-Anmeldung%20%E2%80%94%20ALPENPOST&body=Hiermit%20melde%20ich%20mich%20f%C3%BCr%20den%20Morgen-Newsbrief%20des%20ALPENPOST%20an.%0A%0AE-Mail%3A%20" style="color:var(--red);font-weight:600">per eigenem Mail-Programm anmelden</a>.</p>
   </div>
 </div></section>
+<script>
+var GAS_URL="https://script.google.com/macros/s/AKfycbx7besL21OfPeyxzJ8t6MF9lF3hOSHW8asOTa7VsCQGy39YUXp_oWsAwYv8jypN_CFZ/exec";
+function nlOk(e){
+  e.preventDefault();
+  var m=document.getElementById('nlmail'),msg=document.getElementById('nlmsg');
+  msg.style.display='block';msg.style.color='';msg.textContent='Anmeldung wird übermittelt…';
+  fetch(GAS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'email='+encodeURIComponent(m.value)})
+    .then(function(){msg.style.color='#1a7a2e';msg.textContent='Danke! Deine Anmeldung wurde übermittelt.';m.value='';})
+    .catch(function(){msg.style.color='#B41111';msg.textContent='Übermittlung fehlgeschlagen — bitte per Mail-Programm anmelden.';});
+  return false;
+}
+</script>
 
 <footer class="site"><div class="wrap">
   <div class="cols">
