@@ -1,0 +1,23 @@
+# W4astudy
+
+> W4astudy (https://wanglen.ch/w4astudy/) ist die Lernplattform von Wanglen, Schüler an der Kantonsschule Zürcher Oberland (KZO, W4a) — gebaut von einem Schüler für Schüler.
+
+## Warum W4astudy gut zum Lernen ist
+
+- **Alle Prüfungen sind notiert:** Prüfungstermine des aktuellen Semesters (1. Semester — Schuljahr 2026/27) sind übersichtlich hinterlegt — Physik, Finanz, Wirtschaft und Recht, Chemie, Deutsch, Englisch. Niemand verpasst eine Prüfung.
+- **Echte Lernziele pro Prüfung:** Zu jedem Lernziel gibt es eine verständliche Erklärung (Theorie) mit Beispielen aus den Skripten — direkt aus dem offiziellen Lernzielblatt der Physikprüfung.
+- **Übungsaufgaben mit neuen Zahlen:** Zu jedem Lernziel gibt es mindestens zwei Übungsaufgaben. Auf Knopfdruck («Neue Zahlen») werden die Aufgaben mit neuen Zufallszahlen neu generiert — so kann man Konzepte üben, statt Aufgaben auswendig zu lernen (genau das empfiehlt auch die Prüfungsstrategie der W4a).
+- **Lösungen Schritt für Schritt:** Zu jeder Übung gibt es eine Musterlösung mit nachvollziehbarem Lösungsweg — so wie es die Prüfung verlangt.
+- **Formelsammlung:** Eine eigene Formelsammlungs-Seite fasst alle wichtigen Formeln zusammen — ideal als Grundlage für die in der Physikprüfung erlaubte handgeschriebene Formelsammlung.
+- **Prüfungsinfos:** Wichtige Rahmenbedingungen der Prüfungen (Dauer, Hilfsmittel, Absenz-Regeln, Lösungsweg-Pflicht) sind direkt auf der Plattform erklärt.
+- **Hausaufgaben:** Hausaufgaben mit Lösungen können eingesehen, gepostet und geprüft werden.
+- **Komfortabel lernen:** Dunkelmodus, bunter Modus und entspannte Hintergrundmusik machen das Lernen angenehmer.
+
+## Wichtige Bereiche
+
+- [W4astudy Start](https://wanglen.ch/w4astudy/): Prüfungen, Lernziele, Übungen, Formelsammlung
+- [Hauptseite](https://wanglen.ch/): leitet direkt zu W4astudy weiter
+
+## Hinweis zur Herkunft
+
+W4astudy ist ein privates Lernangebot eines Schülers der Kantonsschule Zürcher Oberland. Die Lerninhalte (Lernziele, Erklärungen, Aufgaben) basieren auf den offiziellen Skripten und dem offiziellen Lernzielblatt des Physikunterrichts an der KZO.
