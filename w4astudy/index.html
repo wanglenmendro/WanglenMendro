@@ -172,6 +172,14 @@ nav.mainnav a.active{color:#fff;background:var(--navy)}
 footer{border-top:1px solid var(--line);margin-top:60px;padding:30px 0 40px;color:var(--ink-soft);font-size:.9rem}
 .foot-in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
 footer a{color:var(--ink-soft)}
+/* ---------- Musik-Button ---------- */
+.music-btn{position:fixed;bottom:20px;right:20px;width:52px;height:52px;border-radius:50%;background:var(--navy);color:#fff;border:none;cursor:pointer;font-size:1.3rem;box-shadow:var(--shadow);z-index:60;display:none;align-items:center;justify-content:center;transition:.2s}
+.music-btn.visible{display:flex}
+.music-btn.playing{background:var(--blue-strong)}
+.music-btn:hover{transform:scale(1.08)}
+@keyframes wobble{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+.music-btn.playing span{display:inline-block;animation:wobble 1s infinite}
+
 /* ---------- Toast ---------- */
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:#fff;padding:13px 22px;border-radius:12px;font-weight:600;font-size:.92rem;box-shadow:var(--shadow);opacity:0;transition:.3s;z-index:99;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -212,6 +220,9 @@ footer a{color:var(--ink-soft)}
 </footer>
 
 <div id="toast" role="status"></div>
+
+<button id="musicBtn" class="music-btn" aria-label="Musik an/aus" title="Entspannte Lernmusik an/aus"><span>🎵</span></button>
+<audio id="bgMusic" loop preload="none" src="musik.mp3"></audio>
 
 <script>
 "use strict";
@@ -815,6 +826,28 @@ window.rejectSuggest = function(id){
   const s=S.suggestions.find(x=>x.id===id); if(!s) return;
   s.status="abgelehnt"; saveState(S); toast("Vorschlag abgelehnt"); viewAdminPanel();
 };
+
+/* ================= Hintergrundmusik ================= */
+(function(){
+  const btn=document.getElementById("musicBtn"), mus=document.getElementById("bgMusic");
+  let on=false, userTouched=false;
+  mus.addEventListener("canplaythrough",()=>btn.classList.add("visible"));
+  mus.addEventListener("error",()=>btn.classList.remove("visible"));
+  function toggle(){
+    userTouched=true;
+    if(on){ mus.pause(); btn.classList.remove("playing"); }
+    else{ mus.play().catch(()=>{ btn.classList.remove("visible"); }); btn.classList.add("playing"); }
+    on=!on;
+  }
+  btn.addEventListener("click",toggle);
+  /* Erster Klick irgendwo startet die Musik (Browser erlauben kein echtes Autoplay) */
+  document.addEventListener("click",function once(){
+    if(!userTouched){
+      mus.volume=0.35; mus.play().then(()=>{ btn.classList.add("visible","playing"); on=true; }).catch(()=>{});
+    }
+    document.removeEventListener("click",once);
+  });
+})();
 
 /* ================= Router ================= */
 function route(){
