@@ -119,28 +119,54 @@
     const n=Math.round((new Date(d+"T00:00:00")-t)/86400000);
     return n<0?"überfällig":n===0?"heute":n===1?"morgen":"in "+n+" Tagen";
   }
-  /* Geteilte Lösungen liegen im Google-Script */
-  function shared(){
-    const out=document.createElement("section");
-    out.className="shared"; out.innerHTML='<h2>Gepostete Lösungen</h2><p>Lädt …</p>';
-    box.appendChild(out);
-    fetch(GAS_URL+"?t="+Date.now()).then(r=>r.json()).then(list=>{
-      out.innerHTML='<h2>Gepostete Lösungen</h2>'+(list.length?list.map(x=>'<div class="task-card"><b>'+esc(x.subject)+'</b> · '+esc(x.task)+'<div class="hw-text">'+esc(x.solution)+'</div></div>').join(""):'<p>Noch keine Lösung gepostet.</p>');
-    }).catch(()=>{ out.innerHTML='<h2>Gepostete Lösungen</h2><p>Die Lösungen konnten nicht geladen werden.</p>'; });
-  }
+  /* Geteilte Lösungen: Einsenden ohne Code, Prüfen nur mit Code (Kontrolle im Google-Script) */
+  let adminCode="";
+  function send(data){ return fetch(GAS_URL,{method:"POST",body:new URLSearchParams(data)}).then(r=>r.text()); }
   function post(h,b){
     if(!h.solution.trim()) return toast("Schreib zuerst deine Lösung.");
-    let code=""; try{ code=localStorage.getItem("w4a_code")||""; }catch(e){}
-    const field=b.closest(".hw").querySelector(".hw-code");
-    if(field.value) code=field.value;
-    if(!code){ field.hidden=false; field.focus(); return toast("Gib den Posting-Code ein und tippe nochmals auf Posten."); }
     b.disabled=true;
-    fetch(GAS_URL,{method:"POST",body:new URLSearchParams({action:"solution",code:code,subject:h.subject,task:h.task,solution:h.solution})})
-      .then(r=>r.text()).then(t=>{
-        if(t!=="ok"){ try{localStorage.removeItem("w4a_code");}catch(e){} field.hidden=false; field.value=""; throw new Error(t); }
-        try{localStorage.setItem("w4a_code",code);}catch(e){}
-        toast("Lösung gepostet."); view();
-      }).catch(e=>{ b.disabled=false; toast(e.message==="code"?"Der Code ist falsch.":"Posten hat nicht geklappt."); });
+    send({action:"submit",subject:h.subject,task:h.task,solution:h.solution}).then(t=>{
+      if(t!=="pending") throw new Error(t);
+      toast("Eingesendet. Die Lösung wird zuerst kontrolliert.");
+    }).catch(()=>{ b.disabled=false; toast("Einsenden hat nicht geklappt."); });
+  }
+  function shared(){
+    const out=document.createElement("section");
+    out.className="shared";
+    out.innerHTML='<h2>Gepostete Lösungen</h2><p class="hw-note">Eingesendete Lösungen werden zuerst kontrolliert, bevor sie veröffentlicht werden.</p><div class="sol-list">Lädt …</div><button class="btn btn-ghost btn-sm sol-admin">Lösungen prüfen</button><div class="sol-check"></div>';
+    box.appendChild(out);
+    const list=out.querySelector(".sol-list"), check=out.querySelector(".sol-check");
+    function loadPublic(){
+      fetch(GAS_URL+"?t="+Date.now()).then(r=>r.json()).then(l=>{
+        list.innerHTML=l.length?l.map(x=>'<div class="task-card"><b>'+esc(x.subject)+'</b> · '+esc(x.task)+'<div class="hw-text">'+esc(x.solution)+'</div></div>').join(""):'<p>Noch keine Lösung veröffentlicht.</p>';
+      }).catch(()=>{ list.textContent="Die Lösungen konnten nicht geladen werden."; });
+    }
+    function admin(data){
+      return send(Object.assign({action:"admin",code:adminCode},data||{})).then(t=>{
+        if(t==="code"){ adminCode=""; throw new Error("code"); }
+        const l=JSON.parse(t);
+        check.innerHTML=l.length?l.map(x=>'<div class="task-card" data-key="'+esc(x.key)+'"><b>'+esc(x.subject)+'</b> · '+esc(x.task)+' · '+(x.status==="pending"?"wartet auf Prüfung":"veröffentlicht")+
+          '<textarea rows="4" aria-label="Lösung bearbeiten">'+esc(x.solution)+'</textarea>'+
+          '<button class="btn btn-primary btn-sm" data-do="accept">'+(x.status==="pending"?"Akzeptieren":"Änderung speichern")+'</button> '+
+          '<button class="btn btn-danger btn-sm" data-do="reject">'+(x.status==="pending"?"Ablehnen":"Löschen")+'</button></div>').join(""):'<p>Nichts zu prüfen.</p>';
+        check.querySelectorAll("[data-do]").forEach(b=>b.onclick=function(){
+          const card=b.closest("[data-key]");
+          if(b.dataset.do==="reject" && b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Sicher?"; return; }
+          b.disabled=true;
+          admin({do:b.dataset.do,key:card.dataset.key,solution:card.querySelector("textarea").value})
+            .then(loadPublic).catch(()=>{ b.disabled=false; toast("Das hat nicht geklappt."); });
+        });
+      });
+    }
+    out.querySelector(".sol-admin").onclick=function(){
+      if(adminCode) return admin().catch(()=>toast("Laden hat nicht geklappt."));
+      check.innerHTML='<form><input type="password" aria-label="Code" placeholder="Code" required> <button class="btn btn-primary btn-sm">Öffnen</button></form>';
+      check.querySelector("form").onsubmit=function(ev){
+        ev.preventDefault(); adminCode=check.querySelector("input").value;
+        admin().catch(e=>toast(e.message==="code"?"Der Code ist falsch.":"Laden hat nicht geklappt."));
+      };
+    };
+    loadPublic();
   }
   function view(){
     setNav("hausaufgaben");
@@ -153,8 +179,7 @@
       (list.length?list.map(h=>'<div class="task-card hw'+(h.done?' hw-done':'')+'" data-id="'+h.id+'">'+
         '<b>'+esc(h.subject)+'</b> · '+(h.done?"erledigt":due(h.date))+'<div class="hw-text">'+esc(h.task)+'</div>'+
         '<div class="field"><label for="s'+h.id+'">Meine Lösung</label><textarea id="s'+h.id+'" rows="4">'+esc(h.solution)+'</textarea></div>'+
-        '<input class="hw-code" type="password" placeholder="Posting-Code" aria-label="Posting-Code" hidden>'+
-        '<button class="btn btn-primary btn-sm" data-a="post">Lösung posten</button> '+
+        '<button class="btn btn-primary btn-sm" data-a="post">Lösung einsenden</button> '+
         '<button class="btn btn-line btn-sm" data-a="done">'+(h.done?"Wieder offen":"✅ Erledigt")+'</button> '+
         '<button class="btn btn-danger btn-sm" data-a="del">Löschen</button></div>').join("")
         :'<p>Noch keine Hausaufgaben eingetragen.</p>');
