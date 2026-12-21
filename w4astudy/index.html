@@ -229,7 +229,7 @@ footer a{color:var(--ink-soft)}
 <footer>
   <div class="wrap foot-in">
     <div>© 2026 W4astudy · Lernplattform für das 1. Semester (Schuljahr 2026/27)</div>
-    <div><a href="#benachrichtigungen">Benachrichtigungen</a> · <a href="#ueber">Über die Plattform</a> · <a href="#admin">Admin</a></div>
+    <div><a href="#benachrichtigungen">Benachrichtigungen</a> · <a href="#ueber">Über die Plattform</a></div>
   </div>
 </footer>
 
@@ -243,7 +243,6 @@ footer a{color:var(--ink-soft)}
 /* ================= Konfiguration ================= */
 const OWNER_EMAIL = "Wanglenmendro@gmail.com";
 const GAS_URL = "https://script.google.com/macros/s/AKfycbx7besL21OfPeyxzJ8t6MF9lF3hOSHW8asOTa7VsCQGy39YUXp_oWsAwYv8jypN_CFZ/exec";
-const ADMIN_PASSWORD = "W4astudy2027"; // Im Code oben ändern, um das Passwort anzupassen.
 const SEMESTER = "1. Semester — Schuljahr 2026/27";
 
 /* ================= Daten ================= */
@@ -521,7 +520,7 @@ function viewLernziele(){
           '<a class="goal-item'+(goalDone(g.id)?" done":"")+'" href="#lernziel/'+e.id+'/'+g.id+'"><span class="goal-num">'+(i+1)+'</span><span class="goal-title">'+esc(g.title)+'</span>'+(goalDone(g.id)?'<span class="done-mark">✓</span>':'')+'</a>').join("")+'</div></section>').join("")
     : '<div class="empty-state"><div class="icon">🎯</div><h3>Noch keine Lernziele hinterlegt</h3>'+
       '<p>Für die Prüfungen wurden noch keine Lernziele hinzugefügt. Prüfungen mit hinterlegten Lernzielen erscheinen hier automatisch.</p>'+
-      '<a class="btn btn-primary" href="#admin">Lernziele im Admin-Bereich hinzufügen</a></div>');
+      '<a class="btn btn-primary" href="#vorschlagen">Lernziel vorschlagen</a></div>');
 }
 
 function gasSend(fields){
@@ -699,149 +698,6 @@ function viewUeber(){
   '</div>';
 }
 
-/* ================= Admin ================= */
-function viewAdmin(){
-  setNav("");
-  if(sessionStorage.getItem("w4a_admin")!=="1"){ return viewAdminGate(); }
-  viewAdminPanel();
-}
-function viewAdminGate(){
-  app.innerHTML = '<div class="admin-gate"><div class="form-card"><h2 style="color:var(--navy);margin-bottom:6px">Admin-Bereich</h2>'+
-  '<p class="sub" style="margin-bottom:18px">Nur für den Besitzer. Bitte Passwort eingeben.</p>'+
-  '<form id="gate-form"><div class="field"><label for="a-pass">Passwort</label><input id="a-pass" type="password" required></div>'+
-  '<button class="btn btn-primary" type="submit" style="width:100%">Anmelden</button></form>'+
-  '<p class="note-small">Hinweis: Diese statische Version schützt den Admin-Bereich nur einfach (Passwort im Seitencode). Für einen echten, sicheren Login mit Datenbank braucht es die App-Version.</p></div></div>';
-  document.getElementById("gate-form").addEventListener("submit",ev=>{
-    ev.preventDefault();
-    if(document.getElementById("a-pass").value===ADMIN_PASSWORD){
-      sessionStorage.setItem("w4a_admin","1"); viewAdminPanel();
-    } else { toast("Falsches Passwort — bitte erneut versuchen."); }
-  });
-}
-let adminTab = "pruefungen";
-function viewAdminPanel(){
-  setNav("");
-  let body = "";
-  if(adminTab==="pruefungen"){
-    body = '<h3 style="color:var(--navy)">Prüfungen verwalten</h3>'+
-    allExams().map(e=>'<div class="admin-row"><span style="font-size:1.3rem">'+e.icon+'</span>'+
-      '<div class="grow"><b>'+esc(e.subject)+'</b><br><span style="font-size:.85rem;color:var(--ink-soft)">'+fmtDateShort(e.date)+' · '+goalsOf(e.id).length+' Lernziel(e)</span></div>'+
-      '<button class="btn btn-line btn-sm" onclick="editExam(\''+e.id+'\')">Bearbeiten</button>'+
-      '<button class="btn btn-danger btn-sm" onclick="delExam(\''+e.id+'\')">Löschen</button></div>').join("")+
-    '<h3 style="color:var(--navy);margin:22px 0 12px">Prüfung hinzufügen</h3>'+
-    '<form id="add-exam-form" class="suggest-card">'+
-      '<div class="field"><label>Fach</label><input id="ae-subject" required placeholder="z. B. Geschichte"></div>'+
-      '<div class="field"><label>Datum</label><input id="ae-date" type="date" required></div>'+
-      '<div class="field"><label>Icon (Emoji)</label><input id="ae-icon" value="📚" maxlength="4"></div>'+
-      '<div class="field"><label>Thema <span class="opt">(optional)</span></label><input id="ae-theme" placeholder="wird sonst als «noch bekannt» gezeigt"></div>'+
-      '<button class="btn btn-primary btn-sm" type="submit">Prüfung hinzufügen</button></form>';
-  }
-  if(adminTab==="lernziele"){
-    body = '<h3 style="color:var(--navy)">Lernziel hinzufügen</h3>'+
-    '<form id="add-goal-form" class="suggest-card">'+
-      '<div class="field"><label>Prüfung</label><select id="ag-exam">'+allExams().map(e=>'<option value="'+e.id+'">'+e.icon+' '+esc(e.subject)+'</option>').join("")+'</select></div>'+
-      '<div class="field"><label>Lernziel-Titel</label><input id="ag-title" required placeholder="z. B. Ohmsches Gesetz anwenden"></div>'+
-      '<div class="field"><label>Erklärung (einfache Sprache, Beispiele, Schritte — HTML erlaubt: &lt;p&gt;, &lt;ul&gt;, &lt;li&gt;, &lt;div class="step"&gt;…)</label>'+
-      '<textarea id="ag-expl" required placeholder="Schritt für Schritt…"></textarea></div>'+
-      '<div id="ag-tasks"></div>'+
-      '<button type="button" class="btn btn-ghost btn-sm" onclick="addTaskRow()">+ Aufgabe hinzufügen</button>'+
-      '<p style="margin-top:16px"><button class="btn btn-primary" type="submit">Lernziel speichern</button></p></form>';
-  }
-  if(adminTab==="vorschlaege"){
-    body = '<h3 style="color:var(--navy)">Eingereichte Vorschläge ('+S.suggestions.length+')</h3>'+
-    (S.suggestions.length? S.suggestions.map(s=>'<div class="suggest-card"><div class="s-meta">'+esc(s.date)+' · '+esc(s.exam)+' · '+esc(s.type)+(s.file?' · 📎 '+esc(s.file):"")+'</div>'+
-      '<b>'+esc(s.title)+'</b><div class="s-body">'+esc(s.desc)+'</div>'+
-      '<span class="chip '+(s.status==="angenommen"?"ok":s.status==="abgelehnt"?"warn":"neutral")+'">'+esc(s.status)+'</span>'+
-      '<div style="display:flex;gap:8px;margin-top:12px">'+
-      '<button class="btn btn-primary btn-sm" onclick="acceptSuggest(\''+s.id+'\')">Annehmen &amp; veröffentlichen</button>'+
-      '<button class="btn btn-danger btn-sm" onclick="rejectSuggest(\''+s.id+'\')">Ablehnen</button></div></div>').join("")
-    : '<p class="sub">Noch keine eingereichten Vorschläge.</p>');
-  }
-  if(adminTab==="benachrichtigungen"){
-    body = '<h3 style="color:var(--navy)">Hinweis veröffentlichen</h3>'+
-    '<form id="add-notice-form" class="suggest-card"><div class="field"><label>Text</label><textarea id="an-text" required placeholder="z. B. Neue Lernziele für Physik sind online!"></textarea></div>'+
-    '<button class="btn btn-primary btn-sm" type="submit">Veröffentlichen</button></form>'+
-    '<h3 style="color:var(--navy);margin:22px 0 12px">Angemeldete Empfänger ('+((S._notifSubs||[]).length)+')</h3>'+
-    ((S._notifSubs||[]).length? S._notifSubs.map(n=>'<div class="admin-row"><div class="grow"><b>'+esc(n.email)+'</b><br><span style="font-size:.82rem;color:var(--ink-soft)">'+esc(n.types.join(", "))+'</span></div></div>').join("") : '<p class="sub">Noch keine Anmeldungen.</p>');
-  }
-  app.innerHTML = '<div class="page-head"><span class="eyebrow">Admin</span><h1>Verwaltung</h1>'+
-    '<p class="sub">Änderungen erscheinen sofort im Dashboard und auf den Prüfungsseiten dieses Browsers.</p></div>'+
-    '<div class="admin-tabs">'+
-      '<button data-t="pruefungen" class="'+(adminTab==="pruefungen"?"active":"")+'">Prüfungen</button>'+
-      '<button data-t="lernziele" class="'+(adminTab==="lernziele"?"active":"")+'">Lernziele</button>'+
-      '<button data-t="vorschlaege" class="'+(adminTab==="vorschlaege"?"active":"")+'">Vorschläge</button>'+
-      '<button data-t="benachrichtigungen" class="'+(adminTab==="benachrichtigungen"?"active":"")+'">Benachrichtigungen</button>'+
-      '<button onclick="sessionStorage.removeItem(\'w4a_admin\');location.hash=\'#dashboard\'">Abmelden</button>'+
-    '</div>'+body+
-    '<p class="note-small">Wichtig: Diese statische Version speichert Änderungen im Browser (localStorage). Sie sind auf diesem Gerät sichtbar — damit alle Besucher sie sehen, kann ich sie später in die Website-Datei übernehmen oder du nutzt das App-Upgrade.</p>';
-  document.querySelectorAll(".admin-tabs button[data-t]").forEach(b=>b.addEventListener("click",()=>{ adminTab=b.dataset.t; viewAdminPanel(); }));
-  const aef=document.getElementById("add-exam-form");
-  if(aef) aef.addEventListener("submit",ev=>{ ev.preventDefault();
-    const subject=document.getElementById("ae-subject").value.trim();
-    const date=document.getElementById("ae-date").value;
-    if(!subject||!date) return;
-    S.customExams.push({ id:"x"+Date.now(), subject, date, icon:document.getElementById("ae-icon").value||"📚", theme:document.getElementById("ae-theme").value.trim() });
-    saveState(S); toast("Prüfung hinzugefügt ✓"); viewAdminPanel();
-  });
-  const agf=document.getElementById("add-goal-form");
-  if(agf) agf.addEventListener("submit",ev=>{ ev.preventDefault();
-    const examId=document.getElementById("ag-exam").value;
-    const tasks=[...document.querySelectorAll("#ag-tasks .task-edit")].map(r=>({
-      level:r.querySelector(".t-level").value, q:r.querySelector(".t-q").value.trim(),
-      hint:r.querySelector(".t-hint").value.trim(), solution:r.querySelector(".t-sol").value.trim()
-    })).filter(t=>t.q);
-    const goal={ id:"g"+Date.now(), title:document.getElementById("ag-title").value.trim(),
-      explanation:document.getElementById("ag-expl").value, tasks };
-    S.goals[examId]=S.goals[examId]||[]; S.goals[examId].push(goal); saveState(S);
-    toast("Lernziel gespeichert ✓"); viewAdminPanel();
-  });
-  const anf=document.getElementById("add-notice-form");
-  if(anf) anf.addEventListener("submit",ev=>{ ev.preventDefault();
-    S.notices.push({ text:document.getElementById("an-text").value.trim(), date:new Date().toLocaleDateString("de-CH") });
-    saveState(S); toast("Hinweis veröffentlicht ✓"); viewAdminPanel();
-  });
-}
-window.addTaskRow = function(){
-  const d=document.createElement("div");
-  d.className="task-edit suggest-card";
-  d.innerHTML='<div class="field"><label>Schwierigkeit</label><select class="t-level"><option>leicht</option><option selected>mittel</option><option>schwer</option></select></div>'+
-    '<div class="field"><label>Aufgabenstellung</label><textarea class="t-q" required></textarea></div>'+
-    '<div class="field"><label>Hinweis (bei Schwierigkeiten)</label><input class="t-hint"></div>'+
-    '<div class="field"><label>Lösung + Lösungsweg (HTML erlaubt)</label><textarea class="t-sol"></textarea></div>';
-  document.getElementById("ag-tasks").appendChild(d);
-};
-window.delExam = function(id){
-  if(!confirm("Diese Prüfung wirklich löschen?")) return;
-  if(BASE_EXAMS.some(e=>e.id===id)){ S.deletedBase.push(id); } else { S.customExams=S.customExams.filter(e=>e.id!==id); }
-  delete S.goals[id]; saveState(S); toast("Prüfung gelöscht"); viewAdminPanel();
-};
-window.editExam = function(id){
-  const e=examById(id); if(!e) return;
-  const s=prompt("Fach:",e.subject); if(s===null) return;
-  const d=prompt("Datum (JJJJ-MM-TT):",e.date); if(d===null) return;
-  const t=prompt("Thema (leer = wird noch bekannt gegeben):",e.theme||""); if(t===null) return;
-  if(BASE_EXAMS.some(x=>x.id===id)){ S.customExams.push({id:e.id+"-"+Date.now(),subject:s,date:d,icon:e.icon,theme:t}); S.deletedBase.push(id); }
-  else { const c=S.customExams.find(x=>x.id===id); c.subject=s; c.date=d; c.theme=t; }
-  saveState(S); toast("Prüfung aktualisiert ✓"); viewAdminPanel();
-};
-window.acceptSuggest = function(id){
-  const s=S.suggestions.find(x=>x.id===id); if(!s) return;
-  s.status="angenommen"; saveState(S);
-  if(s.examId){
-    S.infos[s.examId]=S.infos[s.examId]||[];
-    S.infos[s.examId].push({ id:"i"+Date.now(), text:s.title+" — "+s.desc, date:"Freigegeben am "+new Date().toLocaleDateString("de-CH") });
-    if(s.type==="Neues Lernziel" && s.desc){
-      S.goals[s.examId]=S.goals[s.examId]||[];
-      S.goals[s.examId].push({ id:"g"+Date.now(), title:s.title, explanation:"<p>"+esc(s.desc)+"</p><p><i>Dieses Lernziel wurde aus einem Schüler-Vorschlag übernommen. Bitte im Admin-Bereich noch mit Erklärung, Aufgaben und Lösungen ergänzen.</i></p>", tasks:[] });
-    }
-  }
-  saveState(S); toast("Vorschlag angenommen und veröffentlicht ✓"); viewAdminPanel();
-};
-window.rejectSuggest = function(id){
-  const s=S.suggestions.find(x=>x.id===id); if(!s) return;
-  s.status="abgelehnt"; saveState(S); toast("Vorschlag abgelehnt"); viewAdminPanel();
-};
-
 /* ================= Hintergrundmusik ================= */
 (function(){
   const btn=document.getElementById("musicBtn"), mus=document.getElementById("bgMusic");
@@ -878,7 +734,6 @@ function route(){
   if(parts[0]==="formeln") return viewFormeln();
   if(parts[0]==="benachrichtigungen") return viewBenachrichtigungen();
   if(parts[0]==="ueber") return viewUeber();
-  if(parts[0]==="admin") return viewAdmin();
   return viewDashboard();
 }
 window.addEventListener("hashchange",route);
