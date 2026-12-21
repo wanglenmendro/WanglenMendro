@@ -119,6 +119,29 @@
     const n=Math.round((new Date(d+"T00:00:00")-t)/86400000);
     return n<0?"überfällig":n===0?"heute":n===1?"morgen":"in "+n+" Tagen";
   }
+  /* Geteilte Lösungen liegen im Google-Script */
+  function shared(){
+    const out=document.createElement("section");
+    out.className="shared"; out.innerHTML='<h2>Gepostete Lösungen</h2><p>Lädt …</p>';
+    box.appendChild(out);
+    fetch(GAS_URL+"?t="+Date.now()).then(r=>r.json()).then(list=>{
+      out.innerHTML='<h2>Gepostete Lösungen</h2>'+(list.length?list.map(x=>'<div class="task-card"><b>'+esc(x.subject)+'</b> · '+esc(x.task)+'<div class="hw-text">'+esc(x.solution)+'</div></div>').join(""):'<p>Noch keine Lösung gepostet.</p>');
+    }).catch(()=>{ out.innerHTML='<h2>Gepostete Lösungen</h2><p>Die Lösungen konnten nicht geladen werden.</p>'; });
+  }
+  function post(h,b){
+    if(!h.solution.trim()) return toast("Schreib zuerst deine Lösung.");
+    let code=""; try{ code=localStorage.getItem("w4a_code")||""; }catch(e){}
+    const field=b.closest(".hw").querySelector(".hw-code");
+    if(field.value) code=field.value;
+    if(!code){ field.hidden=false; field.focus(); return toast("Gib den Posting-Code ein und tippe nochmals auf Posten."); }
+    b.disabled=true;
+    fetch(GAS_URL,{method:"POST",body:new URLSearchParams({action:"solution",code:code,subject:h.subject,task:h.task,solution:h.solution})})
+      .then(r=>r.text()).then(t=>{
+        if(t!=="ok"){ try{localStorage.removeItem("w4a_code");}catch(e){} field.hidden=false; field.value=""; throw new Error(t); }
+        try{localStorage.setItem("w4a_code",code);}catch(e){}
+        toast("Lösung gepostet."); view();
+      }).catch(e=>{ b.disabled=false; toast(e.message==="code"?"Der Code ist falsch.":"Posten hat nicht geklappt."); });
+  }
   function view(){
     setNav("hausaufgaben");
     const list=load().sort((a,b)=>a.done-b.done || (a.date||"9999").localeCompare(b.date||"9999"));
@@ -130,6 +153,8 @@
       (list.length?list.map(h=>'<div class="task-card hw'+(h.done?' hw-done':'')+'" data-id="'+h.id+'">'+
         '<b>'+esc(h.subject)+'</b> · '+(h.done?"erledigt":due(h.date))+'<div class="hw-text">'+esc(h.task)+'</div>'+
         '<div class="field"><label for="s'+h.id+'">Meine Lösung</label><textarea id="s'+h.id+'" rows="4">'+esc(h.solution)+'</textarea></div>'+
+        '<input class="hw-code" type="password" placeholder="Posting-Code" aria-label="Posting-Code" hidden>'+
+        '<button class="btn btn-primary btn-sm" data-a="post">Lösung posten</button> '+
         '<button class="btn btn-line btn-sm" data-a="done">'+(h.done?"Wieder offen":"✅ Erledigt")+'</button> '+
         '<button class="btn btn-danger btn-sm" data-a="del">Löschen</button></div>').join("")
         :'<p>Noch keine Hausaufgaben eingetragen.</p>');
@@ -147,6 +172,7 @@
       };
       card.querySelectorAll("[data-a]").forEach(b=>b.onclick=function(){
         let l=load();
+        if(b.dataset.a==="post") return post(l.find(x=>x.id===id),b);
         if(b.dataset.a==="del"){
           if(b.textContent!=="Wirklich löschen?"){ b.textContent="Wirklich löschen?"; return; }
           l=l.filter(x=>x.id!==id);
@@ -154,6 +180,7 @@
         save(l); view();
       });
     });
+    shared();
   }
   function hook(){ if(location.hash==="#hausaufgaben") view(); }
   window.addEventListener("hashchange",hook);
