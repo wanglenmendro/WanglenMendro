@@ -3,11 +3,12 @@
   const root=document.documentElement;
   const btn=document.createElement("button");
   btn.className="theme-btn"; btn.type="button";
-  function paint(){ const d=root.dataset.theme==="dark"; btn.textContent=d?"☀️":"🌙"; btn.setAttribute("aria-label",d?"Heller Modus":"Dunkelmodus"); }
+  const modes=["light","dark","bunt"], look={light:["☀️","Hell"],dark:["🌙","Dunkel"],bunt:["🌈","Bunt"]};
+  function paint(){ const m=look[root.dataset.theme]||look.light; btn.textContent=m[0]; btn.title="Modus: "+m[1]+" (tippen zum Wechseln)"; btn.setAttribute("aria-label",btn.title); }
   btn.onclick=function(){
-    root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";
+    root.dataset.theme=modes[(modes.indexOf(root.dataset.theme)+1)%modes.length];
     try{ localStorage.setItem("w4a_theme",root.dataset.theme); }catch(e){}
-    paint();
+    paint(); toast("Modus: "+(look[root.dataset.theme])[1]);
   };
   paint();
   document.body.appendChild(btn);
@@ -196,4 +197,19 @@
   function hook(){ if(location.hash==="#hausaufgaben") view(); }
   window.addEventListener("hashchange",hook);
   hook();
+})();
+
+/* Musikauswahl */
+(function(){
+  const mus=document.getElementById("bgMusic"), sel=document.createElement("select");
+  sel.className="music-select"; sel.setAttribute("aria-label","Musik wählen");
+  [["musik.mp3","Ruhig"],["musik-froh.mp3","Fröhlich"],["musik-regen.mp3","Regen"]].forEach(([v,t])=>sel.add(new Option("♪ "+t,v)));
+  try{ const v=localStorage.getItem("w4a_track"); if(v){ sel.value=v; mus.src=sel.value||"musik.mp3"; } }catch(e){}
+  sel.onchange=function(){
+    const playing=!mus.paused;
+    mus.src=sel.value;
+    if(playing) mus.play().catch(()=>{});
+    try{ localStorage.setItem("w4a_track",sel.value); }catch(e){}
+  };
+  document.body.appendChild(sel);
 })();
