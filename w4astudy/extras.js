@@ -62,8 +62,10 @@
     if(p[0]==="pruefung" && goalsOf(p[1]).some(g=>(g.tasks||[]).length)){
       const a=document.createElement("a");
       a.className="btn btn-primary probe-start"; a.href="#probe/"+p[1]; a.textContent="📝 Probeprüfung starten";
+      a.classList.add("btn-sm");
+      const lz=[...box.querySelectorAll(".section-head")].find(h=>/Lernziele/.test(h.textContent));
       const head=box.querySelector(".page-head");
-      if(head) head.after(a); else box.prepend(a);
+      if(lz) lz.appendChild(a); else if(head) head.after(a); else box.prepend(a);
     }
   }
   window.addEventListener("hashchange",hook);
@@ -308,4 +310,16 @@
   function hook(){ if(location.hash==="#spiel") start(); else clearInterval(timer); }
   window.addEventListener("hashchange",hook);
   hook();
+})();
+
+/* Bedienelemente ordnen: Serie und Modus in die Kopfzeile, Musik als Leiste */
+(function(){
+  const bar=document.querySelector(".topbar-in"), tools=document.createElement("div");
+  tools.className="top-tools";
+  [".streak",".theme-btn"].forEach(q=>{ const el=document.querySelector(q); if(el) tools.appendChild(el); });
+  if(bar) bar.appendChild(tools);
+  const dock=document.createElement("div");
+  dock.className="music-dock"; dock.setAttribute("role","group"); dock.setAttribute("aria-label","Musik");
+  [".music-select","#musicBtn"].forEach(q=>{ const el=document.querySelector(q); if(el) dock.appendChild(el); });
+  document.body.appendChild(dock);
 })();
