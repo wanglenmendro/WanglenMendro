@@ -1,4 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path fill="#0E2A54" d="M0 0h64v64H0z"/>
-  <path fill="#fff" d="M6 14h11l5 24 6-24h8l6 24 5-24h11L48 50H38l-6-23-6 23H16z"/>
+  <path fill="#08262B" d="M0 0h64v64H0z"/>
+  <polygon fill="#40E0D0" points="5,19 15,19 24,52 16,52"/>
+  <polygon fill="#138F8E" points="16,52 24,52 32,34 32,22"/>
+  <polygon fill="#40E0D0" points="48,52 40,52 32,34 32,22"/>
+  <polygon fill="#138F8E" points="59,19 49,19 40,52 48,52"/>
+  <polygon fill="#40E0D0" points="32,4 38,13 35,19 29,19 26,13"/>
+  <polygon fill="#08262B" points="31.4,4 32.6,4 32.6,12 31.4,12"/>
+  <circle cx="32" cy="13" r="2" fill="#08262B"/>
 </svg>
