@@ -213,3 +213,58 @@
   };
   document.body.appendChild(sel);
 })();
+
+/* Spiel: Formel-Blitz */
+(function(){
+  const box=document.getElementById("app"), nav=document.getElementById("mainnav");
+  const link=document.createElement("a");
+  link.href="#spiel"; link.dataset.nav="spiel"; link.textContent="Spiel";
+  nav.appendChild(link);
+  const F=[["Geschwindigkeit (gleichförmig)","v = s / t"],["Beschleunigung","a = Δv / Δt"],
+    ["Weg aus der Ruhe (a konstant)","s = ½ · a · t²"],["Endgeschwindigkeit aus der Ruhe","v = a · t"],
+    ["Kraft (Newton)","F = m · a"],["Gewichtskraft","F = m · g"],["Reibungskraft","F = μ · F_N"],
+    ["Federkraft","F = D · s"],["Dichte","ρ = m / V"],["Druck","p = F / A"],["Arbeit","W = F · s"],
+    ["Leistung","P = W / t"],["Kinetische Energie","E = ½ · m · v²"],["Lageenergie","E = m · g · h"]];
+  let timer=null;
+  function mix(a){ return a.slice().sort(()=>Math.random()-.5); }
+  function best(){ try{ return Number(localStorage.getItem("w4a_blitz"))||0; }catch(e){ return 0; } }
+  function start(){
+    setNav("spiel");
+    clearInterval(timer);
+    box.innerHTML='<div class="page-head"><h1>Formel-Blitz</h1><p class="sub">Welche Formel gehört dazu? Du hast 60 Sekunden. Rekord: <b>'+best()+'</b></p></div><button class="btn btn-primary" id="go">Los!</button>';
+    document.getElementById("go").onclick=play;
+  }
+  function play(){
+    let score=0, left=60, cur=null, lock=false;
+    box.innerHTML='<div class="blitz-bar"><span id="bt" role="timer">60 s</span><span id="bs">0 Punkte</span></div><div class="task-card"><div class="task-q" id="bq"></div><div class="blitz-opts" id="bo"></div></div>';
+    function next(){
+      lock=false; cur=F[Math.floor(Math.random()*F.length)];
+      const opts=mix([cur].concat(mix(F.filter(x=>x!==cur)).slice(0,3)));
+      document.getElementById("bq").textContent=cur[0];
+      const bo=document.getElementById("bo"); bo.innerHTML="";
+      opts.forEach(o=>{
+        const b=document.createElement("button"); b.className="btn btn-line"; b.textContent=o[1];
+        b.onclick=function(){
+          if(lock) return; lock=true;
+          if(o===cur){ score++; document.getElementById("bs").textContent=score+" Punkte"; next(); }
+          else { b.classList.add("blitz-bad"); [...bo.children].find(x=>x.textContent===cur[1]).classList.add("blitz-ok"); setTimeout(next,900); }
+        };
+        bo.appendChild(b);
+      });
+    }
+    next();
+    timer=setInterval(function(){
+      if(!document.getElementById("bt")){ clearInterval(timer); return; }
+      left--; document.getElementById("bt").textContent=left+" s";
+      if(left<=0){
+        clearInterval(timer);
+        const rec=score>best(); if(rec){ try{ localStorage.setItem("w4a_blitz",score); }catch(e){} }
+        box.innerHTML='<div class="page-head"><h1>Zeit abgelaufen!</h1><p class="sub">Du hast <b>'+score+'</b> Formeln richtig.'+(rec?" 🎉 Neuer Rekord!":" Rekord: "+best())+'</p></div><button class="btn btn-primary" id="again">Nochmals</button>';
+        document.getElementById("again").onclick=play;
+      }
+    },1000);
+  }
+  function hook(){ if(location.hash==="#spiel") start(); else clearInterval(timer); }
+  window.addEventListener("hashchange",hook);
+  hook();
+})();
