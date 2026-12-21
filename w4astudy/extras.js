@@ -170,6 +170,7 @@
     function admin(data){
       return send(Object.assign({action:"admin",code:adminCode},data||{})).then(t=>{
         if(t==="code"){ adminCode=""; throw new Error("code"); }
+        if(t==="locked"){ adminCode=""; throw new Error("locked"); }
         const l=JSON.parse(t);
         check.innerHTML=l.length?l.map(x=>'<div class="task-card" data-key="'+esc(x.key)+'"><b>'+esc(x.subject)+'</b> · '+esc(x.task)+' · '+(x.status==="pending"?"wartet auf Prüfung":"veröffentlicht")+
           '<textarea rows="4" aria-label="Lösung bearbeiten">'+esc(x.solution)+'</textarea>'+imgs(Object.assign({},x,{admin:true}))+'<br>'+
@@ -195,7 +196,7 @@
       check.innerHTML='<form><input type="password" aria-label="Code" placeholder="Code" required> <button class="btn btn-primary btn-sm">Öffnen</button></form>';
       check.querySelector("form").onsubmit=function(ev){
         ev.preventDefault(); adminCode=check.querySelector("input").value;
-        admin().catch(e=>toast(e.message==="code"?"Der Code ist falsch.":"Laden hat nicht geklappt."));
+        admin().catch(e=>toast(e.message==="code"?"Der Code ist falsch.":e.message==="locked"?"Zu viele falsche Codes. Versuch es in einer Stunde nochmals.":"Laden hat nicht geklappt."));
       };
     };
     loadPublic();
