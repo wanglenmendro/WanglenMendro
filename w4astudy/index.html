@@ -12,9 +12,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Public+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --navy:#0B2E35; --navy-deep:#061D22; --blue:#138F8E; --blue-strong:#0B7473;
-  --sky:#DCF3F0; --mist:#F2F8F7; --paper:#FFFFFF;
-  --ink:#16323A; --ink-soft:#4E666B; --line:#D2E6E3;
+  --navy:#111618; --navy-deep:#000000; --blue:#138F8E; --blue-strong:#0B7473;
+  --sky:#F2F4F4; --mist:#FFFFFF; --paper:#FFFFFF;
+  --ink:#111618; --ink-soft:#5C6466; --line:#E4E7E7;
   --ok:#1E8A5A; --ok-bg:#E2F4EB; --warn:#A66A00; --warn-bg:#FCF3DC;
   --radius:18px; --shadow:0 2px 6px rgba(11,46,53,.06),0 12px 32px rgba(11,46,53,.08);
   --font-display:"Bricolage Grotesque",sans-serif;
@@ -227,6 +227,34 @@ nav.mainnav{order:3;flex-basis:100%}
 footer{padding-bottom:84px}
 /* Probeprüfung-Knopf in der Lernziele-Zeile */
 .section-head .probe-start{margin:0}
+/* ===== Weisses Layout ===== */
+:root{--shadow:none}
+.eyebrow{border-color:var(--line)}
+/* Countdown im hellen Modus: weiss statt dunkel */
+:root:not([data-theme="dark"]):not([data-theme="bunt"]) .console{background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);box-shadow:none}
+:root:not([data-theme="dark"]):not([data-theme="bunt"]) .console::after{display:none}
+:root:not([data-theme="dark"]):not([data-theme="bunt"]) :is(.console .kicker,.console .meta,.cd .lab,.tl-date){color:var(--ink-soft)}
+:root:not([data-theme="dark"]):not([data-theme="bunt"]) .cd .num{background:var(--sky);border-color:var(--line);color:var(--ink)}
+:root:not([data-theme="dark"]):not([data-theme="bunt"]) .tl-item::after{background:var(--line)}
+.exam-card:hover{transform:none;border-color:var(--ink)}
+/* Menü als Unterstrich-Reiter */
+nav.mainnav a{border-radius:0;padding:12px 12px;border-bottom:2px solid transparent}
+nav.mainnav a:hover{background:none;color:var(--ink)}
+nav.mainnav a.active,[data-theme] nav.mainnav a.active{background:none!important;color:var(--ink);border-bottom-color:var(--ink)}
+.topbar{background:var(--paper)}
+/* Computer: Menü als feste Seitenleiste links */
+@media(min-width:900px){
+  body{padding-left:248px}
+  .topbar{position:fixed;top:0;left:0;bottom:0;width:248px;border-bottom:none;border-right:1px solid var(--line);overflow-y:auto;backdrop-filter:none}
+  .topbar-in{flex-direction:column;align-items:stretch;flex-wrap:nowrap;height:100%;padding:24px 16px;max-width:none;gap:24px}
+  .logo{order:1}
+  nav.mainnav{order:2;flex-direction:column;gap:2px;overflow:visible;flex-basis:auto;mask-image:none;-webkit-mask-image:none}
+  nav.mainnav a{border-bottom:none;border-left:3px solid transparent;padding:9px 12px;border-radius:0 8px 8px 0}
+  nav.mainnav a:hover{background:var(--sky)}
+  nav.mainnav a.active,[data-theme] nav.mainnav a.active{border-left-color:var(--blue);background:var(--sky)!important}
+  .top-tools{order:3;margin:auto 0 0}
+  main.wrap,footer .wrap{max-width:960px}
+}
 </style>
 </head>
 <body>

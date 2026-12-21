@@ -151,10 +151,10 @@
       if(t!=="pending") throw new Error(t);
     }).then(()=>{
       toast(photos.length?"Eingesendet. Lösung und Fotos werden zuerst kontrolliert.":"Eingesendet. Die Lösung wird zuerst kontrolliert.");
-    }).catch(e=>{ b.disabled=false; toast(e.message==="ok"?"Das Google-Script ist noch die alte Version.":"Einsenden hat nicht geklappt."); });
+    }).catch(e=>{ b.disabled=false; toast(e.message==="ok"?"Das Google-Script ist noch die alte Version.":photos.length?"Einsenden mit Foto hat nicht geklappt. Versuch es ohne Foto oder später nochmals.":"Einsenden hat nicht geklappt."); });
   }
   function imgs(x){
-    return (x.photos||[]).filter(id=>/^[\w-]+$/.test(id)).map((id,i)=>'<span class="sol-photo"><img class="sol-img" loading="lazy" alt="Foto '+(i+1)+' zur Lösung" src="https://drive.google.com/thumbnail?id='+id+'&sz=w1000">'+(x.status==="pending"||x.admin?'<button type="button" class="btn btn-line btn-sm" data-rmp="'+i+'">✕ Foto löschen</button>':'')+'</span>').join("");
+    return (x.photos||[]).filter(id=>/^[\w-]+$/.test(id)).map((id,i)=>'<span class="sol-photo"><img class="sol-img" loading="lazy" alt="Foto '+(i+1)+' zur Lösung" src="https://drive.google.com/thumbnail?id='+id+'&sz=w1000" data-alt="https://lh3.googleusercontent.com/d/'+id+'=w1000" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=\'\'}else{this.replaceWith(Object.assign(document.createElement(\'p\'),{textContent:\'Foto konnte nicht geladen werden.\'}))}">'+(x.status==="pending"||x.admin?'<button type="button" class="btn btn-line btn-sm" data-rmp="'+i+'">✕ Foto löschen</button>':'')+'</span>').join("");
   }
   function shared(){
     const out=document.createElement("section");
