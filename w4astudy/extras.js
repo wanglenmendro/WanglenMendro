@@ -257,57 +257,132 @@
   document.body.appendChild(sel);
 })();
 
-/* Spiel: Formel-Blitz */
+/* Spiel: Formel-Flug. Tippen lässt die Kugel steigen, man fliegt durch die Lücke mit der richtigen Formel. */
 (function(){
   const box=document.getElementById("app"), nav=document.getElementById("mainnav");
   const link=document.createElement("a");
   link.href="#spiel"; link.dataset.nav="spiel"; link.textContent="Spiel";
   nav.appendChild(link);
-  const F=[["Geschwindigkeit (gleichförmig)","v = s / t"],["Beschleunigung","a = Δv / Δt"],
-    ["Weg aus der Ruhe (a konstant)","s = ½ · a · t²"],["Endgeschwindigkeit aus der Ruhe","v = a · t"],
-    ["Kraft (Newton)","F = m · a"],["Gewichtskraft","F = m · g"],["Reibungskraft","F = μ · F_N"],
+  const F=[["Geschwindigkeit","v = s / t"],["Beschleunigung","a = Δv / Δt"],
+    ["Weg aus der Ruhe","s = ½·a·t²"],["Geschwindigkeit aus der Ruhe","v = a · t"],
+    ["Kraft","F = m · a"],["Gewichtskraft","F = m · g"],["Reibungskraft","F = μ · F_N"],
     ["Federkraft","F = D · s"],["Dichte","ρ = m / V"],["Druck","p = F / A"],["Arbeit","W = F · s"],
-    ["Leistung","P = W / t"],["Kinetische Energie","E = ½ · m · v²"],["Lageenergie","E = m · g · h"]];
-  let timer=null;
-  function mix(a){ return a.slice().sort(()=>Math.random()-.5); }
-  function best(){ try{ return Number(localStorage.getItem("w4a_blitz"))||0; }catch(e){ return 0; } }
-  function start(){
-    setNav("spiel");
-    clearInterval(timer);
-    box.innerHTML='<div class="page-head"><h1>Formel-Blitz</h1><p class="sub">Welche Formel gehört dazu? Du hast 60 Sekunden. Rekord: <b>'+best()+'</b></p></div><button class="btn btn-primary" id="go">Los!</button>';
-    document.getElementById("go").onclick=play;
+    ["Leistung","P = W / t"],["Kinetische Energie","E = ½·m·v²"],["Lageenergie","E = m · g · h"]];
+  const W=400, H=600, GAP=128, WALL=64, R=13;
+  let raf=0, run=null;
+  function best(){ try{ return Number(localStorage.getItem("w4a_flug"))||0; }catch(e){ return 0; } }
+  function color(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||"#111"; }
+  function stop(){ cancelAnimationFrame(raf); raf=0; run=null; }
+
+  function view(){
+    stop(); setNav("spiel");
+    box.innerHTML='<div class="page-head"><h1>Formel-Flug</h1><p class="sub">Tippe auf das Spielfeld oder drücke die Leertaste, damit die Kugel steigt. Flieg durch die Lücke mit der passenden Formel.</p></div>'+
+      '<div class="fly-hud"><span class="fly-q" id="fq" aria-live="polite">Bereit?</span><span class="fly-s" id="fs">0</span></div>'+
+      '<div class="fly-stage"><canvas id="fc" aria-label="Spielfeld Formel-Flug"></canvas>'+
+      '<div class="fly-over" id="fo"><p class="fly-big">Formel-Flug</p><p>Rekord: <b>'+best()+'</b></p><button class="btn btn-primary" id="fstart">Spielen</button></div></div>';
+    const cv=document.getElementById("fc"), ctx=cv.getContext("2d");
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
+    draw(ctx,{y:H/2,gates:[],t:0});
+    document.getElementById("fstart").onclick=()=>start(ctx);
+    const flap=ev=>{ if(run && run.alive){ ev.preventDefault(); run.vy=-6.4; run.started=true; } };
+    cv.addEventListener("pointerdown",flap);
+    cv.onkeydown=null;
   }
-  function play(){
-    let score=0, left=60, cur=null, lock=false;
-    box.innerHTML='<div class="blitz-bar"><span id="bt" role="timer">60 s</span><span id="bs">0 Punkte</span></div><div class="task-card"><div class="task-q" id="bq"></div><div class="blitz-opts" id="bo"></div></div>';
-    function next(){
-      lock=false; cur=F[Math.floor(Math.random()*F.length)];
-      const opts=mix([cur].concat(mix(F.filter(x=>x!==cur)).slice(0,3)));
-      document.getElementById("bq").textContent=cur[0];
-      const bo=document.getElementById("bo"); bo.innerHTML="";
-      opts.forEach(o=>{
-        const b=document.createElement("button"); b.className="btn btn-line"; b.textContent=o[1];
-        b.onclick=function(){
-          if(lock) return; lock=true;
-          if(o===cur){ score++; document.getElementById("bs").textContent=score+" Punkte"; next(); }
-          else { b.classList.add("blitz-bad"); [...bo.children].find(x=>x.textContent===cur[1]).classList.add("blitz-ok"); setTimeout(next,900); }
-        };
-        bo.appendChild(b);
-      });
+  document.addEventListener("keydown",ev=>{
+    if(location.hash!=="#spiel") return;
+    if(ev.code==="Space"||ev.code==="ArrowUp"){
+      if(run && run.alive){ ev.preventDefault(); run.vy=-6.4; run.started=true; }
+      else if(ev.code==="Space" && document.activeElement && document.activeElement.id==="fstart"){ /* Knopf übernimmt */ }
     }
-    next();
-    timer=setInterval(function(){
-      if(!document.getElementById("bt")){ clearInterval(timer); return; }
-      left--; document.getElementById("bt").textContent=left+" s";
-      if(left<=0){
-        clearInterval(timer);
-        const rec=score>best(); if(rec){ try{ localStorage.setItem("w4a_blitz",score); }catch(e){} }
-        box.innerHTML='<div class="page-head"><h1>Zeit abgelaufen!</h1><p class="sub">Du hast <b>'+score+'</b> Formeln richtig.'+(rec?" 🎉 Neuer Rekord!":" Rekord: "+best())+'</p></div><button class="btn btn-primary" id="again">Nochmals</button>';
-        document.getElementById("again").onclick=play;
-      }
-    },1000);
+  });
+
+  function makeGate(x,speedLevel){
+    const ask=F[Math.floor(Math.random()*F.length)];
+    let wrong=F[Math.floor(Math.random()*F.length)];
+    while(wrong===ask) wrong=F[Math.floor(Math.random()*F.length)];
+    const mid=Math.max(70,110-speedLevel*4);
+    const top=40+Math.random()*(H-2*GAP-mid-80);
+    const gaps=[[top,top+GAP],[top+GAP+mid,top+2*GAP+mid]];
+    const okIdx=Math.random()<.5?0:1;
+    return {x,ask,gaps,okIdx,labels:okIdx===0?[ask[1],wrong[1]]:[wrong[1],ask[1]],done:false};
   }
-  function hook(){ if(location.hash==="#spiel") start(); else clearInterval(timer); }
+
+  function start(ctx){
+    document.getElementById("fo").hidden=true;
+    document.querySelector(".fly-stage").scrollIntoView({block:"end",behavior:"smooth"});
+    run={y:H/2,vy:0,started:false,gates:[makeGate(W+40,0),makeGate(W+40+300,0)],score:0,alive:true,speed:2.1,t:0,last:performance.now()};
+    document.getElementById("fs").textContent="0";
+    const loop=now=>{
+      if(!run || !document.getElementById("fc")) return stop();
+      const k=Math.min((now-run.last)/16.67,3); run.last=now; run.t+=k;
+      step(k); draw(ctx,run);
+      if(run.alive) raf=requestAnimationFrame(loop);
+    };
+    raf=requestAnimationFrame(loop);
+    document.getElementById("fc").focus?.();
+  }
+
+  function step(k){
+    const r=run, px=110;
+    if(!r.started){ r.y=H/2+Math.sin(r.t/9)*7; document.getElementById("fq").textContent="Tippe zum Losfliegen"; return; }
+    r.vy=Math.min(r.vy+0.36*k,9); r.y+=r.vy*k;
+    r.gates.forEach(g=>g.x-=r.speed*k);
+    if(r.gates[0].x<-WALL-10){ r.gates.shift(); }
+    const lastG=r.gates[r.gates.length-1];
+    if(lastG.x<W-300+40) r.gates.push(makeGate(lastG.x+300,r.score));
+    const next=r.gates.find(g=>!g.done);
+    if(next) document.getElementById("fq").textContent=next.ask[0]+"?";
+    if(r.y<R||r.y>H-R) return end("Du hast den Rand berührt.");
+    for(const g of r.gates){
+      if(g.done) continue;
+      if(px+R>g.x && px-R<g.x+WALL){
+        const inGap=g.gaps.findIndex(([a,b])=>r.y-R>a && r.y+R<b);
+        if(inGap<0) return end("Du bist gegen die Wand geflogen.",g);
+        if(inGap!==g.okIdx) return end("Falsche Formel!",g);
+      }
+      if(px-R>g.x+WALL){
+        g.done=true; r.score++; r.speed=Math.min(2.1+r.score*0.08,4.2);
+        document.getElementById("fs").textContent=r.score;
+      }
+    }
+  }
+
+  function end(why,g){
+    run.alive=false; cancelAnimationFrame(raf);
+    const rec=run.score>best();
+    if(rec){ try{ localStorage.setItem("w4a_flug",run.score); }catch(e){} }
+    const o=document.getElementById("fo"); o.hidden=false;
+    o.innerHTML='<p class="fly-big">'+why+'</p>'+(g?'<p>'+esc(g.ask[0])+': <b>'+esc(g.ask[1])+'</b></p>':'')+
+      '<p>Punkte: <b>'+run.score+'</b>'+(rec?' 🎉 Neuer Rekord!':' · Rekord: '+best())+'</p><button class="btn btn-primary" id="fstart">Nochmals</button>';
+    const ctx=document.getElementById("fc").getContext("2d");
+    const b=document.getElementById("fstart"); b.onclick=()=>start(ctx); b.focus();
+  }
+
+  function draw(ctx,r){
+    const ink=color("--ink"), line=color("--line"), paper=color("--paper"), acc=color("--blue");
+    ctx.fillStyle=paper; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle=line; ctx.lineWidth=1;
+    for(let x=(-(r.t*0.6)%40);x<W;x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    ctx.font="600 15px system-ui,sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    (r.gates||[]).forEach(g=>{
+      ctx.fillStyle=ink;
+      let y=0;
+      g.gaps.forEach(([a,b])=>{ ctx.fillRect(g.x,y,WALL,a-y); y=b; });
+      ctx.fillRect(g.x,y,WALL,H-y);
+      g.gaps.forEach(([a,b],i)=>{
+        const t=g.labels[i], w=ctx.measureText(t).width+18, cx=g.x+WALL/2, cy=(a+b)/2;
+        ctx.fillStyle=paper; ctx.strokeStyle=ink; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.roundRect(cx-w/2,cy-15,w,30,8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle=ink; ctx.fillText(t,cx,cy+1);
+      });
+    });
+    ctx.fillStyle=acc; ctx.beginPath(); ctx.arc(110,r.y,R,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=paper; ctx.beginPath(); ctx.arc(114,r.y-4,3.5,0,Math.PI*2); ctx.fill();
+  }
+
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden && run && run.alive) end("Pause: Spiel beendet."); });
+  function hook(){ const on=location.hash==="#spiel"; document.body.classList.toggle("on-game",on); if(on) view(); else stop(); }
   window.addEventListener("hashchange",hook);
   hook();
 })();
