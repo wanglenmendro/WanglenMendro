@@ -96,3 +96,59 @@
   chip.onclick=function(){ toast(chip.title); };
   paint();
 })();
+
+/* Hausaufgaben: Aufgabe, Abgabedatum und eigene Lösung */
+(function(){
+  const box=document.getElementById("app");
+  const link=document.createElement("a");
+  link.href="#hausaufgaben"; link.dataset.nav="hausaufgaben"; link.textContent="Hausaufgaben";
+  const nav=document.getElementById("mainnav");
+  nav.insertBefore(link,nav.children[1]);
+  function load(){ try{ return JSON.parse(localStorage.getItem("w4a_homework"))||[]; }catch(e){ return []; } }
+  function save(l){ try{ localStorage.setItem("w4a_homework",JSON.stringify(l)); }catch(e){ toast("Speichern hat nicht geklappt."); } }
+  function due(d){
+    if(!d) return "ohne Datum";
+    const t=new Date(); t.setHours(0,0,0,0);
+    const n=Math.round((new Date(d+"T00:00:00")-t)/86400000);
+    return n<0?"überfällig":n===0?"heute":n===1?"morgen":"in "+n+" Tagen";
+  }
+  function view(){
+    setNav("hausaufgaben");
+    const list=load().sort((a,b)=>a.done-b.done || (a.date||"9999").localeCompare(b.date||"9999"));
+    box.innerHTML='<div class="page-head"><h1>Hausaufgaben</h1><p class="sub">Was du machen musst und deine Lösung dazu. Gespeichert wird nur auf diesem Gerät.</p></div>'+
+      '<form class="task-card hw-form"><div class="field"><label for="hwS">Fach</label><input id="hwS" required></div>'+
+      '<div class="field"><label for="hwT">Was muss ich machen?</label><textarea id="hwT" rows="3" required></textarea></div>'+
+      '<div class="field"><label for="hwD">Abgabedatum</label><input id="hwD" type="date"></div>'+
+      '<button class="btn btn-primary">Hinzufügen</button></form>'+
+      (list.length?list.map(h=>'<div class="task-card hw'+(h.done?' hw-done':'')+'" data-id="'+h.id+'">'+
+        '<b>'+esc(h.subject)+'</b> · '+(h.done?"erledigt":due(h.date))+'<div class="hw-text">'+esc(h.task)+'</div>'+
+        '<div class="field"><label for="s'+h.id+'">Meine Lösung</label><textarea id="s'+h.id+'" rows="4">'+esc(h.solution)+'</textarea></div>'+
+        '<button class="btn btn-line btn-sm" data-a="done">'+(h.done?"Wieder offen":"✅ Erledigt")+'</button> '+
+        '<button class="btn btn-danger btn-sm" data-a="del">Löschen</button></div>').join("")
+        :'<p>Noch keine Hausaufgaben eingetragen.</p>');
+    const val=id=>box.querySelector(id).value.trim();
+    box.querySelector("form").onsubmit=function(ev){
+      ev.preventDefault();
+      const l=load();
+      l.push({id:Date.now(),subject:val("#hwS"),task:val("#hwT"),date:val("#hwD"),solution:"",done:false});
+      save(l); view();
+    };
+    box.querySelectorAll(".hw").forEach(card=>{
+      const id=Number(card.dataset.id);
+      card.querySelector("textarea").oninput=function(){
+        const l=load(), h=l.find(x=>x.id===id); h.solution=this.value; save(l);
+      };
+      card.querySelectorAll("[data-a]").forEach(b=>b.onclick=function(){
+        let l=load();
+        if(b.dataset.a==="del"){
+          if(b.textContent!=="Wirklich löschen?"){ b.textContent="Wirklich löschen?"; return; }
+          l=l.filter(x=>x.id!==id);
+        } else { const h=l.find(x=>x.id===id); h.done=!h.done; }
+        save(l); view();
+      });
+    });
+  }
+  function hook(){ if(location.hash==="#hausaufgaben") view(); }
+  window.addEventListener("hashchange",hook);
+  hook();
+})();
