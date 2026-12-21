@@ -143,15 +143,16 @@
     const photos=h.photos||[];
     if(!h.solution.trim() && !photos.length) return toast("Schreib zuerst deine Lösung oder häng ein Foto an.");
     b.disabled=true;
-    send({action:"submit",subject:h.subject,task:h.task,solution:h.solution.trim()||"(siehe Foto)"}).then(t=>{
+    const data={action:"submit",subject:h.subject,task:h.task,solution:h.solution.trim()||"(siehe Foto)"};
+    photos.forEach((p,i)=>{ data["photo"+(i+1)]=p.split(",")[1]; });
+    send(data).then(t=>{
       if(t!=="pending") throw new Error(t);
-      /* Fotos gehen per Mail an den Betreiber, sie werden nicht öffentlich angezeigt */
-      return Promise.all(photos.map((p,i)=>send({name:"Foto zur Lösung: "+h.subject+" – "+h.task.slice(0,60),
-        message:"Foto "+(i+1)+" von "+photos.length+" zur eingesendeten Lösung.",
-        fileName:"hausaufgabe-"+h.id+"-"+(i+1)+".jpg",fileMime:"image/jpeg",fileData:p.split(",")[1]})));
     }).then(()=>{
       toast(photos.length?"Eingesendet. Lösung und Fotos werden zuerst kontrolliert.":"Eingesendet. Die Lösung wird zuerst kontrolliert.");
     }).catch(e=>{ b.disabled=false; toast(e.message==="ok"?"Das Google-Script ist noch die alte Version.":"Einsenden hat nicht geklappt."); });
+  }
+  function imgs(x){
+    return (x.photos||[]).filter(id=>/^[\w-]+$/.test(id)).map((id,i)=>'<span class="sol-photo"><img class="sol-img" loading="lazy" alt="Foto '+(i+1)+' zur Lösung" src="https://drive.google.com/thumbnail?id='+id+'&sz=w1000">'+(x.status==="pending"||x.admin?'<button type="button" class="btn btn-line btn-sm" data-rmp="'+i+'">✕ Foto löschen</button>':'')+'</span>').join("");
   }
   function shared(){
     const out=document.createElement("section");
@@ -161,7 +162,7 @@
     const list=out.querySelector(".sol-list"), check=out.querySelector(".sol-check");
     function loadPublic(){
       fetch(GAS_URL+"?t="+Date.now()).then(r=>r.json()).then(l=>{
-        list.innerHTML=l.length?l.map(x=>'<div class="task-card"><b>'+esc(x.subject)+'</b> · '+esc(x.task)+'<div class="hw-text">'+esc(x.solution)+'</div></div>').join(""):'<p>Noch keine Lösung veröffentlicht.</p>';
+        list.innerHTML=l.length?l.map(x=>'<div class="task-card"><b>'+esc(x.subject)+'</b> · '+esc(x.task)+'<div class="hw-text">'+esc(x.solution)+'</div>'+imgs(x)+'</div>').join(""):'<p>Noch keine Lösung veröffentlicht.</p>';
       }).catch(()=>{ list.textContent="Die Lösungen konnten nicht geladen werden."; });
     }
     function admin(data){
@@ -169,9 +170,15 @@
         if(t==="code"){ adminCode=""; throw new Error("code"); }
         const l=JSON.parse(t);
         check.innerHTML=l.length?l.map(x=>'<div class="task-card" data-key="'+esc(x.key)+'"><b>'+esc(x.subject)+'</b> · '+esc(x.task)+' · '+(x.status==="pending"?"wartet auf Prüfung":"veröffentlicht")+
-          '<textarea rows="4" aria-label="Lösung bearbeiten">'+esc(x.solution)+'</textarea>'+
+          '<textarea rows="4" aria-label="Lösung bearbeiten">'+esc(x.solution)+'</textarea>'+imgs(Object.assign({},x,{admin:true}))+'<br>'+
           '<button class="btn btn-primary btn-sm" data-do="accept">'+(x.status==="pending"?"Akzeptieren":"Änderung speichern")+'</button> '+
           '<button class="btn btn-danger btn-sm" data-do="reject">'+(x.status==="pending"?"Ablehnen":"Löschen")+'</button></div>').join(""):'<p>Nichts zu prüfen.</p>';
+        check.querySelectorAll("[data-rmp]").forEach(b=>b.onclick=function(){
+          if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Sicher?"; return; }
+          b.disabled=true;
+          admin({do:"rmphoto",key:b.closest("[data-key]").dataset.key,index:b.dataset.rmp})
+            .then(loadPublic).catch(()=>{ b.disabled=false; toast("Das hat nicht geklappt."); });
+        });
         check.querySelectorAll("[data-do]").forEach(b=>b.onclick=function(){
           const card=b.closest("[data-key]");
           if(b.dataset.do==="reject" && b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Sicher?"; return; }
