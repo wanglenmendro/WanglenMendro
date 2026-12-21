@@ -124,12 +124,33 @@
   /* Geteilte Lösungen: Einsenden ohne Code, Prüfen nur mit Code (Kontrolle im Google-Script) */
   let adminCode="";
   function send(data){ return fetch(GAS_URL,{method:"POST",body:new URLSearchParams(data)}).then(r=>r.text()); }
+  const MAXPHOTOS=3;
+  /* Foto verkleinern (max. 1000 px, JPEG), damit es in den Speicher und per Mail passt */
+  function shrink(file){
+    return new Promise((ok,fail)=>{
+      const img=new Image(), url=URL.createObjectURL(file);
+      img.onload=function(){
+        const k=Math.min(1,1000/Math.max(img.width,img.height)), c=document.createElement("canvas");
+        c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg",0.7));
+      };
+      img.onerror=function(){ URL.revokeObjectURL(url); fail(); };
+      img.src=url;
+    });
+  }
   function post(h,b){
-    if(!h.solution.trim()) return toast("Schreib zuerst deine Lösung.");
+    const photos=h.photos||[];
+    if(!h.solution.trim() && !photos.length) return toast("Schreib zuerst deine Lösung oder häng ein Foto an.");
     b.disabled=true;
-    send({action:"submit",subject:h.subject,task:h.task,solution:h.solution}).then(t=>{
+    send({action:"submit",subject:h.subject,task:h.task,solution:h.solution.trim()||"(siehe Foto)"}).then(t=>{
       if(t!=="pending") throw new Error(t);
-      toast("Eingesendet. Die Lösung wird zuerst kontrolliert.");
+      /* Fotos gehen per Mail an den Betreiber, sie werden nicht öffentlich angezeigt */
+      return Promise.all(photos.map((p,i)=>send({name:"Foto zur Lösung: "+h.subject+" – "+h.task.slice(0,60),
+        message:"Foto "+(i+1)+" von "+photos.length+" zur eingesendeten Lösung.",
+        fileName:"hausaufgabe-"+h.id+"-"+(i+1)+".jpg",fileMime:"image/jpeg",fileData:p.split(",")[1]})));
+    }).then(()=>{
+      toast(photos.length?"Eingesendet. Lösung und Fotos werden zuerst kontrolliert.":"Eingesendet. Die Lösung wird zuerst kontrolliert.");
     }).catch(e=>{ b.disabled=false; toast(e.message==="ok"?"Das Google-Script ist noch die alte Version.":"Einsenden hat nicht geklappt."); });
   }
   function shared(){
@@ -177,6 +198,8 @@
       (list.length?list.map(h=>'<div class="task-card hw'+(h.done?' hw-done':'')+'" data-id="'+h.id+'">'+
         '<b>'+esc(h.subject)+'</b> · '+(h.done?"erledigt":due(h.date))+'<div class="hw-text">'+esc(h.task)+'</div>'+
         '<div class="field"><label for="s'+h.id+'">Meine Lösung</label><textarea id="s'+h.id+'" rows="4">'+esc(h.solution)+'</textarea></div>'+
+        '<div class="hw-photos">'+(h.photos||[]).map((p,i)=>'<span class="hw-photo"><img src="'+p+'" alt="Foto '+(i+1)+' zur Lösung"><button type="button" class="btn btn-line btn-sm" data-rm="'+i+'" aria-label="Foto '+(i+1)+' entfernen">✕</button></span>').join("")+'</div>'+
+        ((h.photos||[]).length<MAXPHOTOS?'<label class="btn btn-line btn-sm hw-add">📷 Foto anhängen<input type="file" accept="image/*" multiple hidden></label> ':'')+
         '<button class="btn btn-primary btn-sm" data-a="post">Lösung einsenden</button> '+
         '<button class="btn btn-line btn-sm" data-a="done">'+(h.done?"Wieder offen":"✅ Erledigt")+'</button></div>').join("")
         :'<p>Noch keine Hausaufgaben eingetragen.</p>');
@@ -185,6 +208,17 @@
       card.querySelector("textarea").oninput=function(){
         const l=load(), h=l.find(x=>x.id===id); h.solution=this.value; save(l);
       };
+      const inp=card.querySelector('input[type=file]');
+      if(inp) inp.onchange=async function(){
+        const l=load(), h=l.find(x=>x.id===id); h.photos=h.photos||[];
+        const files=[...inp.files].slice(0,MAXPHOTOS-h.photos.length);
+        for(const f of files){ try{ h.photos.push(await shrink(f)); }catch(e){ toast("Dieses Bild konnte nicht gelesen werden."); } }
+        try{ localStorage.setItem("w4a_homework",JSON.stringify(l)); }catch(e){ h.photos.length=Math.max(0,h.photos.length-files.length); return toast("Der Speicher ist voll. Entferne alte Fotos."); }
+        view();
+      };
+      card.querySelectorAll("[data-rm]").forEach(b=>b.onclick=function(){
+        const l=load(), h=l.find(x=>x.id===id); h.photos.splice(Number(b.dataset.rm),1); save(l); view();
+      });
       card.querySelectorAll("[data-a]").forEach(b=>b.onclick=function(){
         let l=load();
         if(b.dataset.a==="post") return post(l.find(x=>x.id===id),b);
