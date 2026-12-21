@@ -20,4 +20,4 @@
 
 ## Hinweis zur Herkunft
 
-W4astudy ist ein privates Lernangebot eines Schülers der Kantonsschule Zürcher Oberland. Die Lerninhalte (Lernziele, Erklärungen, Aufgaben) basieren auf den offiziellen Skripten und dem offiziellen Lernzielblatt des Physikunterrichts an der KZO.
+W4astudy wurde von Wanglen im Auftrag der Kantonsschule Zürcher Oberland (W4a) erstellt: Die Schule hat ihn gebeten, diese Lernplattform für die Schüler zu bauen. Die Lerninhalte (Lernziele, Erklärungen, Aufgaben) basieren auf den offiziellen Skripten und dem offiziellen Lernzielblatt des Physikunterrichts an der KZO.
