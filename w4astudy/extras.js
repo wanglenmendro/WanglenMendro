@@ -68,3 +68,31 @@
   window.addEventListener("hashchange",hook);
   hook();
 })();
+
+/* Lernserie: ein Tag zählt, sobald eine Lösung geöffnet wird */
+(function(){
+  const chip=document.createElement("div");
+  chip.className="streak"; chip.setAttribute("role","status");
+  document.body.appendChild(chip);
+  function day(offset){ const d=new Date(); d.setDate(d.getDate()+offset); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+  function load(){ try{ return JSON.parse(localStorage.getItem("w4a_streak"))||{}; }catch(e){ return {}; } }
+  function paint(){
+    const s=load(), alive=s.last===day(0)||s.last===day(-1), n=alive?s.count:0;
+    chip.textContent="🔥 "+n;
+    chip.title="Lernserie: "+n+(n===1?" Tag":" Tage")+(s.last===day(0)?" (heute erledigt)":" (öffne heute eine Lösung)");
+    chip.setAttribute("aria-label",chip.title);
+    chip.classList.toggle("done",s.last===day(0));
+  }
+  document.addEventListener("click",function(ev){
+    const b=ev.target.closest("button");
+    if(!b || !/Lösung anzeigen/.test(b.textContent)) return;
+    const s=load();
+    if(s.last!==day(0)){
+      const n=s.last===day(-1)?s.count+1:1;
+      try{ localStorage.setItem("w4a_streak",JSON.stringify({last:day(0),count:n})); }catch(e){}
+      paint(); toast("🔥 Lernserie: "+n+(n===1?" Tag":" Tage"));
+    }
+  },true);
+  chip.onclick=function(){ toast(chip.title); };
+  paint();
+})();
