@@ -653,10 +653,12 @@ function viewBenachrichtigungen(){
   const notices = [...S.notices].reverse();
   app.innerHTML = '<div class="page-head"><span class="eyebrow">Benachrichtigungen</span>'+
   '<h1>Bleib auf dem Laufenden</h1>'+
-  '<p class="sub">Melde dich freiwillig mit deiner E-Mail-Adresse an und wähle aus, worüber du informiert werden möchtest. Die Anmeldung wird an den Betreiber übermittelt und nach kurzer Prüfung aktiviert — so bleibt der Versand kontrolliert.</p></div>'+
+  '<p class="sub">Melde dich freiwillig mit E-Mail-Adresse oder Handynummer an und wähle aus, worüber du informiert werden möchtest. Die Anmeldung wird an den Betreiber übermittelt und nach kurzer Prüfung aktiviert — so bleibt der Versand kontrolliert.</p></div>'+
   '<div id="notif-confirm" class="hidden"></div>'+
   '<div class="form-card" id="notif-form-wrap"><form id="notif-form">'+
-    '<div class="field"><label for="n-email">Deine E-Mail-Adresse</label><input id="n-email" type="email" required placeholder="name@beispiel.ch"></div>'+
+    '<div class="field"><label for="n-email">Deine E-Mail-Adresse</label><input id="n-email" type="email" placeholder="name@beispiel.ch"></div>'+
+    '<div class="field"><label for="n-tel">Oder deine Handynummer</label><input id="n-tel" type="tel" autocomplete="tel" pattern="\\+?[0-9 ]{10,18}" placeholder="079 123 45 67"></div>'+
+    '<p class="note-small">Deine Angaben gehen nur an den Betreiber. Nachrichten aufs Handy werden von Hand verschickt. Bist du unter 16, frag zuerst deine Eltern.</p>'+
     '<div class="field"><label>Welche Benachrichtigungen möchtest du erhalten?</label>'+
       NOTIF_TYPES.map((t,i)=>'<div class="check-row"><input type="checkbox" id="n-t'+i+'" value="'+esc(t)+'"'+(i<2?" checked":"")+'><label for="n-t'+i+'">'+esc(t)+'</label></div>').join("")+
     '</div>'+
@@ -669,14 +671,17 @@ function viewBenachrichtigungen(){
   document.getElementById("notif-form").addEventListener("submit",ev=>{
     ev.preventDefault();
     const email = document.getElementById("n-email").value.trim();
+    const tel = document.getElementById("n-tel").value.trim();
+    if(!email && !tel){ toast("Gib eine E-Mail-Adresse oder Handynummer an."); return; }
+    const kontakt = [email,tel].filter(Boolean).join(" / ");
     const types = NOTIF_TYPES.filter((t,i)=>document.getElementById("n-t"+i).checked);
-    S._notifSubs = S._notifSubs||[]; S._notifSubs.push({email,types,date:new Date().toLocaleDateString("de-CH")}); saveState(S);
-    gasSend({ name:"W4astudy Benachrichtigungs-Anmeldung: "+email, email:email,
-      message:"NEUE ANMELDUNG FÜR W4ASTUDY-BENACHRICHTIGUNGEN\n\nE-Mail: "+email+"\nBenachrichtigungen:\n- "+types.join("\n- ")+"\n\nBitte aktivieren und dem Empfänger bestätigen (Double-Opt-in)." });
+    S._notifSubs = S._notifSubs||[]; S._notifSubs.push({email,tel,types,date:new Date().toLocaleDateString("de-CH")}); saveState(S);
+    gasSend({ name:"W4astudy Benachrichtigungs-Anmeldung: "+kontakt, email:kontakt,
+      message:"NEUE ANMELDUNG FÜR W4ASTUDY-BENACHRICHTIGUNGEN\n\nE-Mail: "+(email||"-")+"\nHandy: "+(tel||"-")+"\nBenachrichtigungen:\n- "+types.join("\n- ")+"\n\nBitte aktivieren und dem Empfänger bestätigen (Double-Opt-in)." });
     document.getElementById("notif-form-wrap").classList.add("hidden");
     const c = document.getElementById("notif-confirm"); c.classList.remove("hidden");
     c.innerHTML = '<div class="confirm-card"><h3>Anmeldung übermittelt ✓</h3>'+
-      '<p>Du erhältst die ausgewählten Benachrichtigungen an <b>'+esc(email)+'</b>, sobald die Anmeldung aktiviert ist. Abmelden: eine kurze E-Mail an '+esc(OWNER_EMAIL)+' genügt.</p></div>';
+      '<p>Du erhältst die ausgewählten Benachrichtigungen an <b>'+esc(kontakt)+'</b>, sobald die Anmeldung aktiviert ist. Abmelden: eine kurze E-Mail an '+esc(OWNER_EMAIL)+' genügt.</p></div>';
     toast("Anmeldung übermittelt!");
   });
 }
