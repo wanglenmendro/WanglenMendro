@@ -106,6 +106,13 @@
   nav.insertBefore(link,nav.children[1]);
   function load(){ try{ return JSON.parse(localStorage.getItem("w4a_homework"))||[]; }catch(e){ return []; } }
   function save(l){ try{ localStorage.setItem("w4a_homework",JSON.stringify(l)); }catch(e){ toast("Speichern hat nicht geklappt."); } }
+  /* vorgegebene Einträge: werden pro Gerät nur einmal hinzugefügt */
+  try{
+    if(!localStorage.getItem("w4a_seed_en0107")){
+      save(load().concat({id:1,subject:"Englisch",task:"Read up to page 26 and finish the handout",date:"2027-01-07",solution:"",done:false}));
+      localStorage.setItem("w4a_seed_en0107","1");
+    }
+  }catch(e){}
   function due(d){
     if(!d) return "ohne Datum";
     const t=new Date(); t.setHours(0,0,0,0);
