@@ -7,9 +7,6 @@
 <title>W4astudy — Lernplattform für Schüler der Kantonsschule Zürcher Oberland (W4a)</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <meta name="description" content="W4astudy — die Lernplattform von Wanglen: Lernziele, Erklärungen, Übungen mit Zufallszahlen, Formelsammlung und Prüfungsinfos für Schüler der Kantonsschule Zürcher Oberland (KZO, W4a).">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Public+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --navy:#111618; --navy-deep:#000000; --blue:#138F8E; --blue-strong:#0B7473;
@@ -17,9 +14,9 @@
   --ink:#111618; --ink-soft:#5C6466; --line:#E4E7E7;
   --ok:#1E8A5A; --ok-bg:#E2F4EB; --warn:#A66A00; --warn-bg:#FCF3DC;
   --radius:18px; --shadow:0 2px 6px rgba(11,46,53,.06),0 12px 32px rgba(11,46,53,.08);
-  --font-display:"Bricolage Grotesque",sans-serif;
-  --font-body:"Public Sans",sans-serif;
-  --font-num:"Space Grotesk",monospace;
+  --font-display:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --font-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-num:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -263,6 +260,67 @@ nav.mainnav a.active,[data-theme] nav.mainnav a.active{background:none!important
 .fly-over[hidden]{display:none}.fly-big{font-family:var(--font-display);font-size:1.6rem;font-weight:700}
 .fly-stage{max-width:min(440px,calc((100svh - 150px)*2/3))}.fly-stage canvas{touch-action:none}
 .on-game .music-dock{display:none}
+
+/* ===== Ruhiger Stil: Papier, Linien, Serifenüberschriften ===== */
+:root{--radius:3px;--navy:#14233A;--ink:#14233A;--ink-soft:#55606F;--line:#DADFE5;--sky:#F5F6F7;--blue:#0E7C7B;--blue-strong:#0E7C7B}
+:root[data-theme="dark"]{--navy:#E4ECF2;--ink:#E4ECF2}
+:root[data-theme="bunt"]{--navy:#4B1D8F;--ink:#2A1650}
+body{font-feature-settings:"tnum"}
+h1,h2,h3{letter-spacing:0;font-weight:600}
+.page-head{padding:40px 0 4px}
+.page-head h1{font-size:clamp(1.8rem,4vw,2.4rem);font-weight:600}
+.page-head .sub{max-width:60ch}
+.eyebrow,.pulse,.exam-icon,.stat{display:none}
+.logo{font-family:var(--font-body);font-size:1.25rem;letter-spacing:0}
+.btn,.btn-sm,.goal-tab,.admin-tabs button,.field input,.field select,.field textarea,.fact,.goal-item,.task-card,.solution-box,.notice-card,.suggest-card,.admin-row,.fly-stage,#toast,.confirm-card,.empty-state,.panel,.form-card,.detail-hero,.goal-num,.step-n{border-radius:3px}
+.btn{font-weight:600;transition:none}
+.panel,.form-card,.detail-hero{box-shadow:none}
+.detail-hero{border-width:0 0 1px;padding:12px 0 24px;background:none}
+.panel{border-width:1px 0 0;border-top:2px solid var(--ink);padding:24px 0;background:none}
+.empty-state{border:1px solid var(--line);text-align:left;padding:20px}
+.empty-state p{margin:0 0 14px}
+/* Countdown: gesetzter Text statt Konsole */
+.console,:root:not([data-theme="dark"]):not([data-theme="bunt"]) .console,[data-theme] .console{margin-top:28px;padding:18px 0 22px;background:none;color:var(--ink);border:0;border-top:3px solid var(--ink);border-radius:0;box-shadow:none}
+.console::after{display:none}
+.console .kicker,:root:not([data-theme="dark"]):not([data-theme="bunt"]) .console .kicker{font-family:var(--font-body);font-size:.9rem;font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink-soft)}
+.console h2{font-size:clamp(1.9rem,5vw,2.8rem);margin-top:4px}
+.console .meta{color:var(--ink-soft)!important}
+.cd{gap:0;margin-top:0}
+.cd .unit{text-align:left;min-width:0;padding:0 22px;border-left:1px solid var(--line)}
+.cd .unit:first-child{padding-left:0;border-left:0}
+.cd .num,:root:not([data-theme="dark"]):not([data-theme="bunt"]) .cd .num,[data-theme] .cd .num{font-family:var(--font-display);font-weight:500;font-size:clamp(2rem,6vw,3.2rem);background:none;border:0;padding:0;min-width:0;border-radius:0;color:var(--ink)}
+.cd .lab,:root:not([data-theme="dark"]):not([data-theme="bunt"]) .cd .lab{font-family:var(--font-body);font-size:.85rem;letter-spacing:0;text-transform:none;color:var(--ink-soft);margin-top:4px}
+.timeline{margin-top:24px;border-top:1px solid var(--line);padding-top:6px}
+.tl-item{text-align:left;padding:10px 12px 6px 0;min-width:96px}
+.tl-item::before,.tl-item::after{display:none}
+.tl-item.next .tl-subj{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.tl-item.done{opacity:.5}
+.tl-date,:root:not([data-theme="dark"]):not([data-theme="bunt"]) .tl-date{font-family:var(--font-body);font-weight:500;color:var(--ink-soft)}
+/* Prüfungen als Zeilen */
+.exam-list{margin:8px 0 0;border-top:1px solid var(--ink)}
+.exam-row{display:grid;grid-template-columns:9.5rem 1fr auto auto;gap:6px 20px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line)}
+.er-date{color:var(--ink-soft);white-space:nowrap}
+.er-subject{font-family:var(--font-display);font-size:1.3rem;font-weight:600;color:var(--ink);text-decoration:none}
+.er-subject:hover{text-decoration:underline;text-underline-offset:4px}
+.er-meta{color:var(--ink-soft);font-size:.92rem}
+.exam-row .cd-inline{font-family:var(--font-body);font-weight:500;color:var(--ink);font-size:.92rem}
+.er-act{display:flex;gap:16px;font-size:.92rem}
+@media(max-width:640px){.exam-row{grid-template-columns:1fr}.er-act{margin-top:2px}}
+/* Chips und Pillen weg: Fliesstext */
+.chip{padding:0;border-radius:0;background:none!important;font-weight:500}
+.task-lvl{font-family:var(--font-body);font-size:.85rem;letter-spacing:0;text-transform:none;font-weight:600;padding:0;background:none!important;border-radius:0;color:var(--ink-soft)}
+.progress-bar{height:4px;border-radius:0}
+.progress-fill{background:var(--ink);border-radius:0}
+.goal-item{padding:14px 0;border-width:0 0 1px;background:none}
+.goal-item:hover{box-shadow:none;border-color:var(--ink)}
+.goal-num,.step-n{background:none!important;color:var(--ink-soft);width:auto;height:auto;display:block;font-weight:600}
+.goal-num::after,.step-n::after{content:"."}
+.streak,.theme-btn,.music-dock{border-radius:3px}
+.music-dock{box-shadow:none}
+.topbar{backdrop-filter:none}
+.top-tools .theme-btn{width:auto;padding:0 12px;font:inherit;font-size:.9rem;font-weight:600;color:var(--ink)}
+.music-dock .music-btn{width:auto;height:34px;border-radius:3px;padding:0 12px;font-size:.88rem;font-weight:600}
+.music-btn.playing span{animation:none}
 </style>
 </head>
 <body>
@@ -291,7 +349,7 @@ nav.mainnav a.active,[data-theme] nav.mainnav a.active{background:none!important
 
 <div id="toast" role="status"></div>
 
-<button id="musicBtn" class="music-btn" aria-label="Musik an/aus" title="Entspannte Lernmusik an/aus"><span>🎵</span></button>
+<button id="musicBtn" class="music-btn" aria-label="Musik an/aus" title="Entspannte Lernmusik an/aus"><span>Musik</span></button>
 <audio id="bgMusic" loop preload="none" src="musik.mp3"></audio>
 
 <script>
@@ -303,12 +361,12 @@ const SEMESTER = "1. Semester — Schuljahr 2026/27";
 
 /* ================= Daten ================= */
 const BASE_EXAMS = [
-  { id:"physik",    subject:"Physik",              icon:"⚛️", date:"2027-01-06", theme:"" },
-  { id:"finanz",    subject:"Finanz",              icon:"💰", date:"2027-01-15", theme:"" },
-  { id:"wirtschaft",subject:"Wirtschaft und Recht",icon:"⚖️", date:"2027-01-21", theme:"" },
-  { id:"chemie",    subject:"Chemie",              icon:"⚗️", date:"2027-01-22", theme:"" },
-  { id:"deutsch",   subject:"Deutsch",             icon:"📖", date:"2027-01-26", theme:"" },
-  { id:"englisch",  subject:"Englisch",            icon:"💬", date:"2027-01-28", theme:"" }
+  { id:"physik",    subject:"Physik",              icon:"", date:"2027-01-06", theme:"" },
+  { id:"finanz",    subject:"Finanz",              icon:"", date:"2027-01-15", theme:"" },
+  { id:"wirtschaft",subject:"Wirtschaft und Recht",icon:"", date:"2027-01-21", theme:"" },
+  { id:"chemie",    subject:"Chemie",              icon:"", date:"2027-01-22", theme:"" },
+  { id:"deutsch",   subject:"Deutsch",             icon:"", date:"2027-01-26", theme:"" },
+  { id:"englisch",  subject:"Englisch",            icon:"", date:"2027-01-28", theme:"" }
 ];
 const SUGGEST_TYPES = ["Neues Lernziel","Zusätzlicher Text zur Prüfung","Information vom Lehrer","Mögliches Prüfungsthema","Frage oder Verbesserungsvorschlag"];
 const NOTIF_TYPES = ["Eine neue Prüfung wurde hinzugefügt","Neue Lernziele wurden veröffentlicht","Eine Prüfung steht bald an","Neue Erklärungen oder Aufgaben sind verfügbar"];
@@ -387,17 +445,12 @@ function examCard(e){
   const goals = goalsOf(e.id);
   const has = goals.length>0;
   const target = deadlineOf(e.date);
-  return '<article class="exam-card">'+
-    '<div class="exam-top"><div class="exam-icon" aria-hidden="true">'+e.icon+'</div>'+
-      '<div><div class="exam-subject">'+esc(e.subject)+'</div><div class="exam-date">'+fmtDateShort(e.date)+'</div></div></div>'+
-    (e.theme?'<div class="chip neutral">Thema: '+esc(e.theme)+'</div>':'<div class="chip neutral">Thema wird noch bekannt gegeben</div>')+
-    (has?'<span class="chip ok">✓ '+goals.length+' Lernziel'+(goals.length>1?"e":"")+' vorhanden</span>'
-        :'<span class="chip warn">Noch keine Lernziele</span>')+
+  return '<article class="exam-row">'+
+    '<div class="er-date">'+fmtDateShort(e.date)+'</div>'+
+    '<div class="er-main"><a class="er-subject" href="#pruefung/'+e.id+'">'+esc(e.subject)+'</a>'+
+      '<div class="er-meta">'+(e.theme?esc(e.theme):'Thema noch offen')+' · '+(has?goals.length+' Lernziel'+(goals.length>1?'e':''):'noch keine Lernziele')+'</div></div>'+
     '<div class="cd-inline" data-cd-target="'+e.id+'">'+esc(cdBlock(target,true))+'</div>'+
-    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto">'+
-      '<a class="btn btn-primary btn-sm" href="#pruefung/'+e.id+'">Prüfung ansehen</a>'+
-      '<a class="btn btn-ghost btn-sm" href="#vorschlagen/'+e.id+'">Etwas hinzufügen oder vorschlagen</a>'+
-    '</div></article>';
+    '<div class="er-act"><a href="#pruefung/'+e.id+'">Ansehen</a><a href="#vorschlagen/'+e.id+'">Vorschlagen</a></div></article>';
 }
 function renderCompactCountdowns(){
   document.querySelectorAll("[data-cd-target]").forEach(el=>{
@@ -413,15 +466,14 @@ function viewDashboard(){
   const upcoming = exams.filter(e=>daysUntil(e.date)>=0);
   const next = upcoming[0];
   let html = '<div class="page-head">'+
-    '<span class="eyebrow">'+esc(SEMESTER)+'</span>'+
-    '<h1>'+greeting()+'! 👋</h1>'+
-    '<p class="sub">Hier siehst du alle Prüfungen dieses Semesters mit Live-Countdown — sortiert nach Datum. Klicke eine Prüfung an, um Lernziele, Erklärungen und Aufgaben zu sehen.</p></div>';
+    '<h1>Prüfungen im 1. Semester</h1>'+
+    '<p class="sub">'+esc(SEMESTER)+'. Alle Termine nach Datum. Öffne eine Prüfung für Lernziele, Erklärungen und Aufgaben.</p></div>';
 
   if(next){
     const t = deadlineOf(next.date);
     html += '<section class="console" aria-label="Nächste Prüfung">'+
-      '<div class="kicker"><span class="pulse"></span>Nächste Prüfung · '+fmtDate(next.date)+'</div>'+
-      '<div class="console-next"><div><h2>'+next.icon+' '+esc(next.subject)+'</h2>'+
+      '<div class="kicker">Als Nächstes · '+fmtDate(next.date)+'</div>'+
+      '<div class="console-next"><div><h2>'+esc(next.subject)+'</h2>'+
       '<div class="meta">'+(next.theme?esc(next.theme):'Thema wird noch bekannt gegeben')+' · '+fmtDate(next.date)+'</div></div>'+
       cdBlock(t)+'</div>'+
       '<div class="timeline">'+exams.map(e=>{
@@ -430,14 +482,8 @@ function viewDashboard(){
       }).join("")+'</div></section>';
   }
 
-  html += '<div class="grid cols-3">'+
-    '<div class="stat"><div class="big">'+upcoming.length+'</div><div class="lab">kommende Prüfungen</div></div>'+
-    '<div class="stat"><div class="big">'+exams.filter(e=>goalsOf(e.id).length>0).length+'</div><div class="lab">Prüfungen mit Lernzielen</div></div>'+
-    '<div class="stat"><div class="big">'+(next?cdValues(deadlineOf(next.date)).d:0)+'</div><div class="lab">Tage bis zur nächsten Prüfung</div></div>'+
-  '</div>';
-
-  html += '<section class="section"><div class="section-head"><h2>Alle Prüfungen</h2><a href="#pruefungen">Alle ansehen →</a></div>'+
-    '<div class="grid cols-3">'+upcoming.map(examCard).join("")+'</div></section>';
+  html += '<section class="section"><div class="section-head"><h2>Alle Prüfungen</h2><a href="#pruefungen">Alle ansehen</a></div>'+
+    '<div class="exam-list">'+upcoming.map(examCard).join("")+'</div></section>';
   app.innerHTML = html;
   renderCompactCountdowns();
 }
@@ -445,9 +491,8 @@ function viewDashboard(){
 function viewPruefungen(){
   setNav("pruefungen");
   const exams = allExams();
-  app.innerHTML = '<div class="page-head"><span class="eyebrow">Prüfungsübersicht</span>'+
-    '<h1>Alle Prüfungen</h1><p class="sub">'+esc(SEMESTER)+' — alle Prüfungen, automatisch nach Datum sortiert.</p></div>'+
-    '<div class="grid cols-3">'+exams.map(examCard).join("")+'</div>';
+  app.innerHTML = '<div class="page-head"><h1>Alle Prüfungen</h1><p class="sub">'+esc(SEMESTER)+' — alle Prüfungen, automatisch nach Datum sortiert.</p></div>'+
+    '<div class="exam-list">'+exams.map(examCard).join("")+'</div>';
   renderCompactCountdowns();
 }
 
@@ -462,7 +507,7 @@ function viewPruefung(id){
   app.innerHTML =
     '<a class="backlink" href="#pruefungen">← Zur Prüfungsübersicht</a>'+
     '<div class="detail-hero">'+
-      '<div class="detail-head"><div class="exam-icon" aria-hidden="true">'+e.icon+'</div>'+
+      '<div class="detail-head">'+
       '<div><h1 style="color:var(--navy)">'+esc(e.subject)+'</h1>'+
       '<div class="exam-date">'+fmtDate(e.date)+' · '+esc(SEMESTER)+'</div></div></div>'+
       '<div class="facts">'+
@@ -476,15 +521,15 @@ function viewPruefung(id){
     '</div>'+
 
     '<section class="section"><div class="section-head"><h2>Lernziele</h2>'+
-    '<a href="#vorschlagen/'+id+'">Etwas hinzufügen oder vorschlagen →</a></div>'+
+    '<a href="#vorschlagen/'+id+'">Etwas hinzufügen oder vorschlagen</a></div>'+
     (goals.length ?
       '<div class="grid cols-2">'+goals.map((g,i)=>
         '<a class="goal-item'+(goalDone(g.id)?" done":"")+'" href="#lernziel/'+id+'/'+g.id+'">'+
         '<span class="goal-num">'+(i+1)+'</span><span class="goal-title">'+esc(g.title)+'</span>'+
-        (goalDone(g.id)?'<span class="done-mark">✓ verstanden</span>':'<span class="done-mark" style="color:var(--blue-strong)">öffnen →</span>')+
+        (goalDone(g.id)?'<span class="done-mark">verstanden</span>':'<span class="done-mark" style="color:var(--blue-strong)">öffnen →</span>')+
         '</a>').join("")+'</div>'
     :
-      '<div class="empty-state"><div class="icon">🎯</div>'+
+      '<div class="empty-state">'+
       '<h3>Für diese Prüfung wurden noch keine Lernziele hinzugefügt.</h3>'+
       '<p>Sobald Lernziele eingetragen sind, findest du hier Erklärungen, Übungsaufgaben und Lösungen. Du kannst selbst etwas vorschlagen — es wird nach Freigabe veröffentlicht.</p>'+
       '<a class="btn btn-primary" href="#vorschlagen/'+id+'">Lernziele vorschlagen</a></div>')+
@@ -507,12 +552,12 @@ function viewLernziel(examId,goalId){
     const lvl = esc(t.level||"mittel");
     const st = window.__W4A_CUR.state[i];
     const q = t.gen? st.q : esc(t.q);
-    const hint = t.gen? st.hint : (t.hint? "💡 "+esc(t.hint) : "");
+    const hint = t.gen? st.hint : (t.hint? ""+esc(t.hint) : "");
     const sol = t.gen? st.sol : (t.solution||"");
     let btns='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">';
     if(hint) btns+='<button class="btn btn-ghost btn-sm" onclick="w4aTaskBtn(this,\'hint\')">Hinweis anzeigen</button>';
     if(sol) btns+='<button class="btn btn-primary btn-sm" onclick="w4aTaskBtn(this,\'sol\')">Lösung anzeigen</button>';
-    if(t.gen) btns+='<button class="btn btn-line btn-sm" onclick="w4aTaskBtn(this,\'new\')">🔄 Neue Zahlen</button>';
+    if(t.gen) btns+='<button class="btn btn-line btn-sm" onclick="w4aTaskBtn(this,\'new\')">Neue Zahlen</button>';
     btns+='</div>';
     return '<div class="task-card" data-ti="'+i+'"><span class="task-lvl '+lvl+'">'+lvl+'</span>'+
       '<div class="task-q">Aufgabe '+(i+1)+': '+q+'</div>'+btns+
@@ -521,7 +566,7 @@ function viewLernziel(examId,goalId){
   }
   app.innerHTML =
     '<a class="backlink" href="#pruefung/'+examId+'">← Zurück zu '+esc(e.subject)+'</a>'+
-    '<div class="page-head"><span class="eyebrow">'+e.icon+' '+esc(e.subject)+' · '+fmtDate(e.date)+'</span>'+
+    '<div class="page-head"><span class="eyebrow"> '+esc(e.subject)+' · '+fmtDate(e.date)+'</span>'+
     '<h1>'+esc(g.title)+'</h1></div>'+
     '<div class="goal-tabs">'+
       '<button class="goal-tab active" data-tab="erklaerung">A) Erklärung</button>'+
@@ -559,7 +604,7 @@ window.w4aTaskBtn = function(btn,act){
     card.querySelector(".task-q").innerHTML="Aufgabe "+(i+1)+": "+cur.state[i].q;
     const hb=card.querySelector(".hint-box"); if(hb){ hb.innerHTML=cur.state[i].hint; hb.classList.remove("open"); }
     const sb=card.querySelector(".solution-box"); if(sb){ sb.innerHTML=cur.state[i].sol; sb.classList.remove("open"); }
-    toast("Neue Zahlen — noch eine Runde! 🎲");
+    toast("Neue Zahlen — noch eine Runde!");
   }
 };
 
@@ -571,10 +616,10 @@ function viewLernziele(){
     '<h1>Lernziele im Überblick</h1>'+
     '<p class="sub">Alle Lernziele nach Prüfung — klicke dich durch zu Erklärungen, Aufgaben und Lösungen.</p></div>'+
     (withGoals.length ?
-      withGoals.map(e=>'<section class="section"><div class="section-head"><h2>'+e.icon+' '+esc(e.subject)+' <span style="font-size:.9rem;color:var(--ink-soft);font-family:var(--font-body);font-weight:600">'+fmtDateShort(e.date)+'</span></h2></div>'+
+      withGoals.map(e=>'<section class="section"><div class="section-head"><h2> '+esc(e.subject)+' <span style="font-size:.9rem;color:var(--ink-soft);font-family:var(--font-body);font-weight:600">'+fmtDateShort(e.date)+'</span></h2></div>'+
         '<div class="grid cols-2">'+goalsOf(e.id).map((g,i)=>
           '<a class="goal-item'+(goalDone(g.id)?" done":"")+'" href="#lernziel/'+e.id+'/'+g.id+'"><span class="goal-num">'+(i+1)+'</span><span class="goal-title">'+esc(g.title)+'</span>'+(goalDone(g.id)?'<span class="done-mark">✓</span>':'')+'</a>').join("")+'</div></section>').join("")
-    : '<div class="empty-state"><div class="icon">🎯</div><h3>Noch keine Lernziele hinterlegt</h3>'+
+    : '<div class="empty-state"><h3>Noch keine Lernziele hinterlegt</h3>'+
       '<p>Für die Prüfungen wurden noch keine Lernziele hinzugefügt. Prüfungen mit hinterlegten Lernzielen erscheinen hier automatisch.</p>'+
       '<a class="btn btn-primary" href="#vorschlagen">Lernziel vorschlagen</a></div>');
 }
@@ -601,7 +646,7 @@ function viewVorschlagen(examId){
   '<div class="form-card" id="sug-form-wrap">'+
     '<form id="sug-form">'+
       '<div class="field"><label for="s-exam">Prüfung auswählen</label><select id="s-exam" required>'+
-        exams.map(e=>'<option value="'+e.id+'"'+(e.id===sel?" selected":"")+'>'+e.icon+' '+esc(e.subject)+' — '+fmtDateShort(e.date)+'</option>').join("")+'</select></div>'+
+        exams.map(e=>'<option value="'+e.id+'"'+(e.id===sel?" selected":"")+'> '+esc(e.subject)+' — '+fmtDateShort(e.date)+'</option>').join("")+'</select></div>'+
       '<div class="field"><label for="s-type">Art des Beitrags</label><select id="s-type" required>'+
         SUGGEST_TYPES.map(t=>'<option>'+esc(t)+'</option>').join("")+'</select></div>'+
       '<div class="field"><label for="s-title">Titel</label><input id="s-title" type="text" required placeholder="z. B. Lernziel: Ohmsches Gesetz"></div>'+
@@ -645,7 +690,7 @@ function viewVorschlagen(examId){
     document.getElementById("sug-form-wrap").classList.add("hidden");
     const c = document.getElementById("sug-confirm");
     c.classList.remove("hidden");
-    c.innerHTML = '<div class="confirm-card"><h3>Danke, dein Beitrag ist eingegangen! ✓</h3>'+
+    c.innerHTML = '<div class="confirm-card"><h3>Danke, dein Beitrag ist eingegangen!</h3>'+
       '<p>Er wurde zur Überprüfung übermittelt und erscheint erst nach Freigabe öffentlich. Zur Sicherheit kannst du ihn auch direkt per E-Mail senden:</p>'+
       '<p style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="mailto:'+OWNER_EMAIL+'?subject='+encodeURIComponent("W4astudy-Vorschlag: "+title)+'&body='+encodeURIComponent("Prüfung: "+exam.subject+"\nArt: "+type+"\n\n"+desc)+'">Per E-Mail an '+OWNER_EMAIL+' senden</a></p></div>';
     toast("Beitrag eingereicht — danke!");
@@ -654,7 +699,7 @@ function viewVorschlagen(examId){
 
 
 var FORMELN={
- kinematik:{name:"Kinematik",icon:"🚗",items:[
+ kinematik:{name:"Kinematik",icon:"",items:[
   {f:"v = Δs / Δt",d:"Geschwindigkeit",s:"v in m/s, Δs = Strecke in m, Δt = Zeitdauer in s",n:"Nur bei konstanter Geschwindigkeit!"},
   {f:"1 m/s = 3,6 km/h",d:"Umrechnung",s:"km/h ÷ 3,6 = m/s · m/s · 3,6 = km/h",n:"Immer zuerst umrechnen, bevor man einsetzt."},
   {f:"s₂ = s₁ + v·Δt",d:"Bewegungsgleichung (konstante Geschwindigkeit)",s:"s₁ = Startort, s₂ = Ort zum Schluss",n:"Schema: Formel → umlösen → einsetzen → Einheiten kontrollieren."},
@@ -667,14 +712,14 @@ var FORMELN={
   {f:"v = v₀ − g·t",d:"Vertikaler Wurf (nach oben)",s:"Oben: v = 0 → t_h = v₀/g",n:"h_max = v₀²/(2g). Hinunter = freier Fall."},
   {f:"x = v_x · t",d:"Horizontaler Wurf (horizontal)",s:"v_x = konstant, t = Fallzeit",n:"Vertikal: h = ½·g·t² → t = √(2h/g). Beide Bewegungen sind unabhängig; verbunden über die Zeit t."}
  ]},
- dynamik:{name:"Dynamik (Kräfte II)",icon:"🧲",items:[
+ dynamik:{name:"Dynamik (Kräfte II)",icon:"",items:[
   {f:"F = m·a",d:"2. Gesetz von Newton",s:"F in Newton [N], m in kg, a in m/s²",n:"1 N = 1 kg·m/s². F = resultierende Kraft!"},
   {f:"F_G = m·g",d:"Gewichtskraft",s:"F_G in N, g ≈ 9,81 m/s² (≈ 10)",n:"1 kg ≈ 10 N. Gewicht = Kraft, Masse = Trägheit (kg) — nicht verwechseln!"},
   {f:"a = F / (m₁ + m₂)",d:"System mit mehreren Massen",s:"m₁ = Wagen, m₂ = Zuggewicht",n:"Die Zugkraft F = m₂·g beschleunigt die GESAMTE Masse. Fadenkraft: F_A = m₁·a."},
   {f:"F_res = F₁ + F₂ + …",d:"Resultierende Kraft",s:"Kräfte in gleiche Richtung addieren, entgegengesetzte subtrahieren",n:"Konstante Geschwindigkeit → a = 0 → F_res = 0."},
   {f:"Trägheitsgesetz",d:"1. Gesetz von Newton",s:"«Jeder Gegenstand bleibt in seinem Zustand der Ruhe oder der gleichförmigen geradlinigen Bewegung, wenn er nicht durch Kräfte gezwungen wird, seinen Zustand zu ändern.»",n:"Trägheit = Bestreben, den Bewegungszustand beizubehalten. Masse = Trägheit in Zahlen (kg)."}
  ]},
- diagramme:{name:"Diagramme lesen",icon:"📈",items:[
+ diagramme:{name:"Diagramme lesen",icon:"",items:[
   {f:"Steigung im t-s-Diagramm = v",d:"t-s-Diagramm",s:"Sekante = mittlere v, Tangente = momentane v",n:"Schnittpunkt zweier Geraden = Treffpunkt."},
   {f:"Steigung im t-v-Diagramm = a",d:"t-v-Diagramm",s:"Steigung = Δv/Δt",n:"Steigend = beschleunigen, fallend = bremsen, horizontal = konstantes v."},
   {f:"Fläche unter dem Graphen = s",d:"t-v-Diagramm",s:"Rechteck (v₀·t) + Dreieck (½·a·t²)",n:"So wurde die Bewegungsgleichung hergeleitet."}
@@ -684,7 +729,7 @@ function formelCard(x){
   return '<div class="exam-card" style="gap:8px"><div style="font-family:var(--font-num);font-weight:700;font-size:1.15rem;color:var(--navy)">'+x.f+'</div>'+
     '<div style="font-weight:700;font-size:.92rem">'+x.d+'</div>'+
     '<div style="font-size:.85rem;color:var(--ink-soft)">'+x.s+'</div>'+
-    (x.n?'<div style="font-size:.85rem;background:var(--sky);border-radius:10px;padding:8px 12px;color:var(--navy)">💡 '+x.n+'</div>':'')+'</div>';
+    (x.n?'<div style="font-size:.85rem;background:var(--sky);border-radius:10px;padding:8px 12px;color:var(--navy)">'+x.n+'</div>':'')+'</div>';
 }
 function viewFormeln(){
   setNav("formeln");
@@ -692,10 +737,10 @@ function viewFormeln(){
   '<h1>Formelsammlung</h1>'+
   '<p class="sub">Alle Formeln aus den Skripten — kompakt auf einer Seite. <b>An der Prüfung gilt:</b> Du darfst eine <b>handgeschriebene</b> Formelsammlung verwenden (nur Formeln, Zeichnungen, wenig Begleittext — keine Aufgaben, keine Umformungen). Übe also, mit dieser Sammlung zu rechnen!</p></div>'+
   Object.values(FORMELN).map(function(sec){
-    return '<section class="section"><div class="section-head"><h2>'+sec.icon+' '+sec.name+'</h2></div>'+
+    return '<section class="section"><div class="section-head"><h2>'+sec.name+'</h2></div>'+
       '<div class="grid cols-3">'+sec.items.map(formelCard).join("")+'</div></section>';
   }).join("")+
-  '<section class="section"><div class="section-head"><h2>📝 So rechnest du an der Prüfung</h2></div>'+
+  '<section class="section"><div class="section-head"><h2>So rechnest du an der Prüfung</h2></div>'+
   '<div class="exam-card" style="max-width:640px"><ol style="padding-left:20px;display:grid;gap:8px">'+
   '<li><b>Formel algebraisch aufschreiben</b> (aus deiner Formelsammlung)</li>'+
   '<li><b>Formel nach der unbekannten Grösse umlösen</b></li>'+
@@ -736,7 +781,7 @@ function viewBenachrichtigungen(){
       message:"NEUE ANMELDUNG FÜR W4ASTUDY-BENACHRICHTIGUNGEN\n\nE-Mail: "+(email||"-")+"\nHandy: "+(tel||"-")+"\nBenachrichtigungen:\n- "+types.join("\n- ")+"\n\nBitte aktivieren und dem Empfänger bestätigen (Double-Opt-in)." });
     document.getElementById("notif-form-wrap").classList.add("hidden");
     const c = document.getElementById("notif-confirm"); c.classList.remove("hidden");
-    c.innerHTML = '<div class="confirm-card"><h3>Anmeldung übermittelt ✓</h3>'+
+    c.innerHTML = '<div class="confirm-card"><h3>Anmeldung übermittelt</h3>'+
       '<p>Du erhältst die ausgewählten Benachrichtigungen an <b>'+esc(kontakt)+'</b>, sobald die Anmeldung aktiviert ist. Abmelden: eine kurze E-Mail an '+esc(OWNER_EMAIL)+' genügt.</p></div>';
     toast("Anmeldung übermittelt!");
   });
