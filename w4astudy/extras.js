@@ -113,6 +113,7 @@
       localStorage.setItem("w4a_seed_en0107","1");
     }
   }catch(e){}
+  if(!load().some(h=>h.id===1)) save(load().concat({id:1,subject:"Englisch",task:"Read up to page 26 and finish the handout",date:"2027-01-07",solution:"",done:false}));
   function due(d){
     if(!d) return "ohne Datum";
     const t=new Date(); t.setHours(0,0,0,0);
@@ -128,7 +129,7 @@
     send({action:"submit",subject:h.subject,task:h.task,solution:h.solution}).then(t=>{
       if(t!=="pending") throw new Error(t);
       toast("Eingesendet. Die Lösung wird zuerst kontrolliert.");
-    }).catch(()=>{ b.disabled=false; toast("Einsenden hat nicht geklappt."); });
+    }).catch(e=>{ b.disabled=false; toast(e.message==="ok"?"Das Google-Script ist noch die alte Version.":"Einsenden hat nicht geklappt."); });
   }
   function shared(){
     const out=document.createElement("section");
@@ -172,24 +173,12 @@
     setNav("hausaufgaben");
     const list=load().sort((a,b)=>a.done-b.done || (a.date||"9999").localeCompare(b.date||"9999"));
     box.innerHTML='<div class="page-head"><h1>Hausaufgaben</h1><p class="sub">Was du machen musst und deine Lösung dazu. Gespeichert wird nur auf diesem Gerät.</p></div>'+
-      '<form class="task-card hw-form"><div class="field"><label for="hwS">Fach</label><input id="hwS" required></div>'+
-      '<div class="field"><label for="hwT">Was muss ich machen?</label><textarea id="hwT" rows="3" required></textarea></div>'+
-      '<div class="field"><label for="hwD">Abgabedatum</label><input id="hwD" type="date"></div>'+
-      '<button class="btn btn-primary">Hinzufügen</button></form>'+
       (list.length?list.map(h=>'<div class="task-card hw'+(h.done?' hw-done':'')+'" data-id="'+h.id+'">'+
         '<b>'+esc(h.subject)+'</b> · '+(h.done?"erledigt":due(h.date))+'<div class="hw-text">'+esc(h.task)+'</div>'+
         '<div class="field"><label for="s'+h.id+'">Meine Lösung</label><textarea id="s'+h.id+'" rows="4">'+esc(h.solution)+'</textarea></div>'+
         '<button class="btn btn-primary btn-sm" data-a="post">Lösung einsenden</button> '+
-        '<button class="btn btn-line btn-sm" data-a="done">'+(h.done?"Wieder offen":"✅ Erledigt")+'</button> '+
-        '<button class="btn btn-danger btn-sm" data-a="del">Löschen</button></div>').join("")
+        '<button class="btn btn-line btn-sm" data-a="done">'+(h.done?"Wieder offen":"✅ Erledigt")+'</button></div>').join("")
         :'<p>Noch keine Hausaufgaben eingetragen.</p>');
-    const val=id=>box.querySelector(id).value.trim();
-    box.querySelector("form").onsubmit=function(ev){
-      ev.preventDefault();
-      const l=load();
-      l.push({id:Date.now(),subject:val("#hwS"),task:val("#hwT"),date:val("#hwD"),solution:"",done:false});
-      save(l); view();
-    };
     box.querySelectorAll(".hw").forEach(card=>{
       const id=Number(card.dataset.id);
       card.querySelector("textarea").oninput=function(){
@@ -198,10 +187,7 @@
       card.querySelectorAll("[data-a]").forEach(b=>b.onclick=function(){
         let l=load();
         if(b.dataset.a==="post") return post(l.find(x=>x.id===id),b);
-        if(b.dataset.a==="del"){
-          if(b.textContent!=="Wirklich löschen?"){ b.textContent="Wirklich löschen?"; return; }
-          l=l.filter(x=>x.id!==id);
-        } else { const h=l.find(x=>x.id===id); h.done=!h.done; }
+        const h=l.find(x=>x.id===id); h.done=!h.done;
         save(l); view();
       });
     });
