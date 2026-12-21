@@ -561,6 +561,7 @@ function viewVorschlagen(examId){
     const title = document.getElementById("s-title").value.trim();
     const desc = document.getElementById("s-desc").value.trim();
     const file = document.getElementById("s-file").files[0];
+    window._w4aFileData = null; /* keine Datei vom letzten Versand mitschicken */
     const entry = { id:"s"+Date.now(), exam:exam?exam.subject:"?", examId:exam?exam.id:"", type, title, desc,
       file:file?file.name:"", date:new Date().toLocaleDateString("de-CH"), status:"offen" };
     S.suggestions.unshift(entry); saveState(S);
