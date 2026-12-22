@@ -11,6 +11,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Public+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <script>try{var d=localStorage.getItem("w4a_design");if(d==="ruhig")document.documentElement.dataset.design="ruhig"}catch(e){}</script>
+<script>/* Fehleranzeige: zeigt unten einen Hinweis, falls ein Skript im Browser abbricht */
+window.addEventListener("error",function(ev){try{var d=document.getElementById("errbar");if(!d){d=document.createElement("div");d.id="errbar";d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:999;background:#7a1f1f;color:#fff;font:13px/1.4 system-ui,sans-serif;padding:8px 12px";document.body&&document.body.appendChild(d)}d.textContent="Fehler (Version 5): "+(ev.message||"?")+" · Zeile "+(ev.lineno||"?")}catch(e){}});
+</script>
 <style>
 :root{
   --navy:#111618; --navy-deep:#000000; --blue:#138F8E; --blue-strong:#0B7473;
@@ -1084,6 +1087,6 @@ if(typeof route==="function"){ try{ route(); }catch(e){} }
 })();
 
 </script>
-<script src="extras.js"></script>
+<script src="extras.js?v=5"></script>
 </body>
 </html>
