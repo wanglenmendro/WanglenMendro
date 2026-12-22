@@ -11,9 +11,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Public+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <script>try{var d=localStorage.getItem("w4a_design");if(d==="ruhig")document.documentElement.dataset.design="ruhig"}catch(e){}</script>
-<script>/* Fehleranzeige: zeigt unten einen Hinweis, falls ein Skript im Browser abbricht */
-window.addEventListener("error",function(ev){try{var d=document.getElementById("errbar");if(!d){d=document.createElement("div");d.id="errbar";d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:999;background:#7a1f1f;color:#fff;font:13px/1.4 system-ui,sans-serif;padding:8px 12px";document.body&&document.body.appendChild(d)}d.textContent="Fehler (Version 5): "+(ev.message||"?")+" · Zeile "+(ev.lineno||"?")}catch(e){}});
-</script>
 <style>
 :root{
   --navy:#111618; --navy-deep:#000000; --blue:#138F8E; --blue-strong:#0B7473;
@@ -403,12 +400,28 @@ if(!S.goals) S.goals={};       // {examId:[{id,title,explanation,tasks:[{level,q
 if(!S.infos) S.infos={};       // {examId:[{id,text,date}]}
 if(!S.suggestions) S.suggestions=[];
 if(!S.notices) S.notices=[];
+/* Der frühere Admin-Bereich legte beim Bearbeiten eine Kopie mit neuer Kennung an
+   ("physik-1766…"). Lernziele hängen an "physik", darum zurück auf die Originalkennung. */
+function baseId(id){ const m=/^([a-z]+)-\d+$/.exec(id||""); return m&&BASE_EXAMS.some(e=>e.id===m[1]) ? m[1] : id; }
+(function(){
+  let changed=false; const seen={};
+  S.customExams=S.customExams.filter(e=>{
+    const b=baseId(e.id); if(b===e.id) return true;
+    changed=true;
+    [S.goals,S.infos].forEach(o=>{ if(o[e.id]){ o[b]=(o[b]||[]).concat(o[e.id]); delete o[e.id]; } });
+    if(seen[b]) return false;
+    seen[b]=true; e.id=b;
+    if(!S.deletedBase.includes(b)) S.deletedBase.push(b);
+    return true;
+  });
+  if(changed) try{ saveState(S); }catch(e){}
+})();
 
 function allExams(){
   const base = BASE_EXAMS.filter(e=>!S.deletedBase.includes(e.id));
   return [...base, ...S.customExams].sort((a,b)=>a.date.localeCompare(b.date));
 }
-function examById(id){ return allExams().find(e=>e.id===id); }
+function examById(id){ id=baseId(id); return allExams().find(e=>e.id===id); }
 function goalsOf(examId){ const extra=(window.__PHYSIK_GOALS&&window.__PHYSIK_GOALS[examId])||[]; return extra.concat(S.goals[examId]||[]); }
 function goalDone(id){ return localStorage.getItem("w4a_done_"+id)==="1"; }
 function setGoalDone(id,v){ v?localStorage.setItem("w4a_done_"+id,"1"):localStorage.removeItem("w4a_done_"+id); }
@@ -865,6 +878,7 @@ function route(){
   const h = location.hash.replace(/^#/,"") || "dashboard";
   const parts = h.split("/");
   window.scrollTo(0,0);
+  if(parts[1]) parts[1]=baseId(parts[1]);
   if(parts[0]==="dashboard") return viewDashboard();
   if(parts[0]==="pruefungen") return viewPruefungen();
   if(parts[0]==="pruefung") return viewPruefung(parts[1]);
