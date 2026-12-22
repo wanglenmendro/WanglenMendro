@@ -325,6 +325,19 @@ nav.mainnav a.active,[data-theme] nav.mainnav a.active{background:none!important
 .design-switch{display:flex;gap:6px;align-items:center;margin-top:14px;font-size:.88rem}
 .design-switch button{font:inherit;padding:6px 12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer}
 .design-switch button[aria-pressed="true"]{border-color:var(--ink);font-weight:700}
+/* Seitenleiste ein-/ausklappbar (Computer) */
+.side-toggle{display:none}
+@media(min-width:900px){
+  .side-toggle{display:flex;align-items:center;gap:6px;position:fixed;top:14px;left:256px;z-index:70;font:inherit;font-size:.85rem;font-weight:600;padding:6px 10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer;transition:left .2s}
+  .side-toggle:hover{border-color:var(--ink)}
+  body{transition:padding-left .2s}
+  .topbar{transition:transform .2s}
+  body.side-closed{padding-left:0}
+  body.side-closed .topbar{transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility 0s .2s}
+  body.side-closed .side-toggle{left:14px}
+  body.side-closed main.wrap{padding-top:36px}
+}
+@media(prefers-reduced-motion:reduce){.side-toggle,body,.topbar{transition:none!important}}
 </style>
 </head>
 <body>

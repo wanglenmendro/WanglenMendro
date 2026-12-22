@@ -417,3 +417,13 @@
   new MutationObserver(strip).observe(document.body,{childList:true,subtree:true,characterData:true});
   strip();
 })();
+
+/* Seitenleiste ein-/ausklappen */
+(function(){
+  const b=document.createElement("button"); b.type="button"; b.className="side-toggle"; b.setAttribute("aria-controls","topbar");
+  const bar=document.querySelector(".topbar"); if(bar&&!bar.id) bar.id="topbar";
+  function paint(){ const c=document.body.classList.contains("side-closed"); b.textContent=c?"Menü einblenden":"Menü ausblenden"; b.setAttribute("aria-expanded",String(!c)); }
+  try{ if(localStorage.getItem("w4a_side")==="zu") document.body.classList.add("side-closed"); }catch(e){}
+  b.onclick=function(){ document.body.classList.toggle("side-closed"); try{ localStorage.setItem("w4a_side",document.body.classList.contains("side-closed")?"zu":"auf"); }catch(e){} paint(); };
+  document.body.appendChild(b); paint();
+})();
