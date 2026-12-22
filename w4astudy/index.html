@@ -144,6 +144,9 @@ nav.mainnav a.active{color:#fff;background:var(--navy)}
 .panel p{margin-bottom:12px}
 .panel .step{display:flex;gap:14px;margin:14px 0}
 .step-n{width:28px;height:28px;border-radius:9px;background:var(--sky);color:var(--navy);font-family:var(--font-num);font-weight:700;font-size:.85rem;display:grid;place-items:center;flex-shrink:0;margin-top:2px}
+.goal-video{margin:0 0 22px}
+.goal-video video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;background:#1B2A4A}
+.goal-video figcaption{margin-top:10px;font-size:.92rem;color:var(--ink-soft)}
 .task-card{border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
 .task-lvl{font-family:var(--font-num);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:99px;display:inline-block;margin-bottom:10px}
 .task-lvl.leicht{background:var(--ok-bg);color:var(--ok)}
@@ -609,6 +612,12 @@ function viewPruefung(id){
   renderCompactCountdowns();
 }
 
+/* Lernvideo zu einem Lernziel: video:{src,poster,title,text} */
+function videoHTML(v){
+  if(!v) return "";
+  return '<figure class="goal-video"><video controls playsinline preload="none" width="1920" height="1080" poster="'+esc(v.poster)+'" aria-label="'+esc(v.title)+'"><source src="'+esc(v.src)+'" type="video/mp4">Dein Browser kann das Video nicht abspielen.</video>'+
+    '<figcaption><b>'+esc(v.title)+'</b><br>'+esc(v.text)+'</figcaption></figure>';
+}
 function viewLernziel(examId,goalId){
   const e = examById(examId); const g = goalsOf(examId).find(x=>x.id===goalId);
   if(!e||!g){ app.innerHTML='<div class="page-head"><h1>Lernziel nicht gefunden</h1></div>'; return; }
@@ -640,7 +649,7 @@ function viewLernziel(examId,goalId){
       '<button class="goal-tab" data-tab="aufgaben">B) Übungsaufgaben</button>'+
       '<button class="goal-tab" data-tab="loesungen">C) Lösungen</button>'+
     '</div>'+
-    '<div class="panel" id="tab-erklaerung"><h3>Erklärung</h3>'+ g.explanation+
+    '<div class="panel" id="tab-erklaerung"><h3>Erklärung</h3>'+ videoHTML(g.video)+ g.explanation+
       '<p style="margin-top:18px"><button class="btn btn-primary btn-sm" id="markDone">'+(goalDone(g.id)?'✓ Als verstanden markiert':'Als verstanden markieren')+'</button></p></div>'+
     '<div class="panel hidden" id="tab-aufgaben"><h3>Übungsaufgaben</h3>'+
       '<p class="sub" style="margin-bottom:14px">Rechne zuerst selbst — mit «Neue Zahlen» bekommst du dieselbe Aufgabe mit frischen Werten zum Weiterüben.</p>'+
@@ -655,6 +664,12 @@ function viewLernziel(examId,goalId){
     b.classList.add("active");
     ["erklaerung","aufgaben","loesungen"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
   }));
+  const vid = document.querySelector(".goal-video video"), music = document.getElementById("bgMusic");
+  if(vid && music){ /* Hintergrundmusik pausiert, solange das Video läuft */
+    let resume=false;
+    vid.addEventListener("play",()=>{ if(!music.paused){ music.pause(); resume=true; } });
+    ["pause","ended"].forEach(n=>vid.addEventListener(n,()=>{ if(resume){ resume=false; music.play().catch(()=>{}); } }));
+  }
   document.getElementById("markDone").addEventListener("click",ev=>{
     const now = !goalDone(g.id); setGoalDone(g.id,now);
     ev.target.textContent = now?"✓ Als verstanden markiert":"Als verstanden markieren";
@@ -1029,6 +1044,7 @@ window.__PHYSIK_GOALS = { physik: [
   ]},
 
 { id:"p5", title:"5 — Reaktionsweg, Bremsweg und Anhalteweg",
+  video:{src:"video-bremsweg.mp4",poster:"video-bremsweg.jpg",title:"Video: Der Bremsweg (2:31)",text:"Herleitung von s = (v₀² − v²) / (2·a), zwei Beispiele und eine Übung mit Countdown. Bis zum Stillstand ist v = 0."},
   explanation:'<p>Beim Anhalten eines Fahrzeugs zählen zwei Stücke:</p>'+
     steps(["<b>Reaktionsweg:</b> Während der Reaktionszeit fährt das Auto <b>ungebremst</b> weiter: s_R = v₀·t_R.","<b>Bremsweg:</b> Beim Bremsen gilt (Formel ohne Zeit, aus den Bewegungsgleichungen kombiniert): s_B = v₀²/(2·a) mit a als Betrag der Bremsverzögerung.","<b>Anhalteweg:</b> s_A = s_R + s_B."])+
     '<p><b>Die wichtigste Erkenntnis (Strassensicherheit):</b> Der Bremsweg wächst <b>quadratisch</b> mit der Geschwindigkeit — doppelt so schnell heisst <b>viermal</b> so langer Bremsweg!</p>'+
