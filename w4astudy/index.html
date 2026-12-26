@@ -4,6 +4,7 @@
 <script>try{var t=localStorage.getItem("w4a_theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FFFFFF">
 <title>W4astudy — Lernplattform für Schüler der Kantonsschule Zürcher Oberland (W4a)</title>
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -12,16 +13,20 @@
 <meta property="og:title" content="W4astudy">
 <meta property="og:description" content="Lernziele, Erklärungen, Übungen und Prüfungstermine.">
 <meta property="og:url" content="https://wanglen.ch/w4astudy/">
-<meta property="og:image" content="https://wanglen.ch/vorschau.png">
+<meta property="og:image" content="https://wanglen.ch/vorschau.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="W4astudy — die Lernplattform von Wanglen: Lernziele, Erklärungen, Übungen mit Zufallszahlen, Formelsammlung und Prüfungsinfos für Schüler der Kantonsschule Zürcher Oberland (KZO, W4a).">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Public+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<script>try{var d=localStorage.getItem("w4a_design");if(d==="ruhig")document.documentElement.dataset.design="ruhig"}catch(e){}</script>
-<style>
+<script>/* Design: Neu (Standard), Klassisch oder Ruhig; umschaltbar im Fussbereich */
+(function(r){var d;try{d=localStorage.getItem("w4a_design2")}catch(e){}
+r.dataset.design=d==="klassisch"||d==="ruhig"?d:"neu";
+if(r.dataset.design==="neu"){document.querySelector("meta[name=viewport]").content+=", viewport-fit=cover";var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="";l.href="fonts/gabarito.woff2";document.head.appendChild(l)}})(document.documentElement)</script>
+<link rel="stylesheet" id="css-neu" href="neu.css?v=1">
+<style id="css-alt">
+@font-face{font-family:"Bricolage Grotesque";src:url("fonts/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Public Sans";src:url("fonts/public-sans.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/space-grotesk.woff2") format("woff2");font-weight:300 700;font-display:swap}
 :root{
   --navy:#1B2A4A; --navy-deep:#121A2B; --blue:#2F5BD7; --blue-strong:#2F5BD7;
   --sky:#F1F4FB; --mist:#FFFFFF; --paper:#FFFFFF;
@@ -362,6 +367,8 @@ nav.mainnav a.active,[data-theme] nav.mainnav a.active{background:none!important
 :root:not([data-theme="bunt"]):not([data-theme="dark"]):not([data-design="ruhig"]) .console{border-color:var(--line)}
 [data-theme="dark"] nav.mainnav a.active{border-color:#8FB0FF!important}
 </style>
+<script>/* nur das Stylesheet des gewählten Designs gilt */
+document.getElementById(document.documentElement.dataset.design==="neu"?"css-alt":"css-neu").media="not all";</script>
 </head>
 <body>
 <header class="topbar">
@@ -384,7 +391,7 @@ nav.mainnav a.active,[data-theme] nav.mainnav a.active{background:none!important
   <div class="wrap foot-in">
     <div>© 2026 W4astudy · Lernplattform für das 1. Semester (Schuljahr 2026/27)</div>
     <div><a href="#benachrichtigungen">Benachrichtigungen</a> · <a href="#ueber">Über die Plattform</a>
-      <div class="design-switch" id="designSwitch"><span>Design:</span><button type="button" data-d="klassisch">Klassisch</button><button type="button" data-d="ruhig">Ruhig</button></div></div>
+      <div class="design-switch" id="designSwitch"><span>Design:</span><button type="button" data-d="neu">Neu</button><button type="button" data-d="klassisch">Klassisch</button><button type="button" data-d="ruhig">Ruhig</button></div></div>
   </div>
 </footer>
 
@@ -393,6 +400,7 @@ nav.mainnav a.active,[data-theme] nav.mainnav a.active{background:none!important
 <button id="musicBtn" class="music-btn" aria-label="Musik an/aus" title="Entspannte Lernmusik an/aus"><span>🎵</span></button>
 <audio id="bgMusic" loop preload="none" src="musik.mp3"></audio>
 
+<script src="neu.js?v=1"></script>
 <script>
 "use strict";
 /* ================= Konfiguration ================= */
@@ -467,7 +475,11 @@ function greeting(){
   const h=new Date().getHours();
   return h<5?"Gute Nacht":h<11?"Guten Morgen":h<18?"Guten Tag":"Guten Abend";
 }
-function setNav(name){ document.querySelectorAll("#mainnav a").forEach(a=>a.classList.toggle("active",a.dataset.nav===name)); }
+function setNav(name){
+  document.documentElement.dataset.seite=name;
+  document.querySelectorAll("[data-nav]").forEach(a=>{ const an=a.dataset.nav===name; a.classList.toggle("active",an); if(an) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  if(window.W4A_NEU) W4A_NEU.navDanach(name);
+}
 
 /* Countdown: prüfungstag = 00:00 des Datums */
 function cdValues(target){
@@ -914,6 +926,7 @@ function route(){
   const parts = h.split("/");
   window.scrollTo(0,0);
   if(parts[1]) parts[1]=baseId(parts[1]);
+  if(window.W4A_NEU) return W4A_NEU.seite(parts); /* Design "Neu": Ansichten in neu.js */
   if(parts[0]==="dashboard") return viewDashboard();
   if(parts[0]==="pruefungen") return viewPruefungen();
   if(parts[0]==="pruefung") return viewPruefung(parts[1]);
@@ -974,7 +987,7 @@ window.__PHYSIK_GOALS = { physik: [
     '<p><b>Beispiel:</b> Zwei Züge, 100 km auseinander, mit 60 und 40 km/h aufeinander zu: t = 100/(60+40) = 1 h; Zug A ist dann bei 60·1 = <b>60 km</b> ab seinem Start.</p>',
   tasks:[
     {level:"mittel",gen:function(){var d=pick([90,120,150,180,240,300]),v1=ri(60,120),v2=ri(50,110),t=d/(v1+v2),ort=v1*t;return{q:"Zwei Züge fahren auf derselben Strecke "+d+" km voneinander entfernt und direkt aufeinander zu. Zug A fährt "+v1+" km/h, Zug B "+v2+" km/h. Nach wie vielen Stunden treffen sie sich — und an welchem Ort, gemessen ab dem Startpunkt von Zug A?",hint:"Aufeinander zu → die Lücke schliesst sich mit v₁ + v₂ pro Stunde. Danach den Ort mit s = v₁·t berechnen.",sol:steps(["<b>Relative Geschwindigkeit:</b> v₁ + v₂ = "+v1+" + "+v2+" = "+(v1+v2)+" km/h","<b>Zeit bis zum Treffpunkt:</b> t = d/(v₁+v₂) = "+d+"/"+(v1+v2)+" = "+P(t,2)+" h","<b>Ort ab Startpunkt A:</b> s = v₁·t = "+v1+" · "+F(t,2)+" = "+P(ort,1)+" km"])};}},
-    {level:"schwer",gen:function(){var vA=ri(80,120),dB=pick([20,30,40,50]),vB=vA-pick([10,20,30,40]),dt=ri(2,6),ort=vB*dt,d0=dB+ (vA-vB)*dt;return{q:"Zug B startet bei Kilometer "+dB+" mit "+vB+" km/h in dieselbe Richtung wie Zug A, der bei Kilometer 0 mit "+vA+" km/h startet. Nach wie vielen Stunden holt Zug A Zug B ein — und bei welchem Kilometer?",hint:"Der Vorsprung von B ist "+dB+" km. A holt pro Stunde (v_A − v_B) km auf.",sol:steps(["<b>Aufholgeschwindigkeit:</b> v_A − v_B = "+vA+" − "+vB+" = "+(vA-vB)+" km/h","<b>Zeit:</b> t = Vorsprung/Aufholen = "+dB+"/"+(vA-vB)+" = "+P(dt,2)+" h","<b>Ort:</b> s = v_B·t + "+dB+" = "+vB+"·"+F(dt,2)+" + "+dB+" = "+P(ort+d0-d0+dB,1)+" km (oder: s = v_A·t = "+vA+"·"+F(dt,2)+")"])};}}
+    {level:"schwer",gen:function(){var vA=ri(80,120),diff=pick([10,20,30,40]),t=pick([0.5,1,1.5,2,2.5,3]),dB=diff*t,vB=vA-diff,ort=vA*t;return{q:"Zug B startet bei Kilometer "+dB+" mit "+vB+" km/h in dieselbe Richtung wie Zug A, der bei Kilometer 0 mit "+vA+" km/h startet. Nach wie vielen Stunden holt Zug A Zug B ein — und bei welchem Kilometer?",hint:"Der Vorsprung von B ist "+dB+" km. A holt pro Stunde (v_A − v_B) km auf.",sol:steps(["<b>Aufholgeschwindigkeit:</b> v_A − v_B = "+vA+" − "+vB+" = "+diff+" km/h","<b>Zeit:</b> t = Vorsprung / Aufholgeschwindigkeit = "+dB+"/"+diff+" = "+P(t,2)+" h","<b>Ort:</b> s = v_A·t = "+vA+"·"+F(t,2)+" = "+P(ort,1)+" km","<b>Kontrolle mit Zug B:</b> s = "+dB+" + v_B·t = "+dB+" + "+vB+"·"+F(t,2)+" = "+F(dB+vB*t,1)+" km ✓"])};}}
   ]},
 
 { id:"p24", title:"2.4 — Momentane und mittlere Geschwindigkeit",
@@ -1132,7 +1145,7 @@ window.__PHYSIK_GOALS = { physik: [
   tasks:[
     {level:"leicht",gen:function(){var m=pick([2,5,10,100]),Fg=m*10;return{q:"Wie gross ist die Gewichtskraft eines Körpers mit "+m+" kg auf der Erde (g ≈ 10 m/s²)? Und wie gross muss die Hubkraft sein, wenn er mit KONSTANTER Geschwindigkeit nach oben gehoben wird?",hint:"F_G = m·g. Bei konstanter Geschwindigkeit ist a = 0, also ist auch die resultierende Kraft 0.",sol:steps(["<b>Gewichtskraft:</b> F_G = m·g = "+m+"·10 = "+P(Fg,0)+" N","<b>Konstante Geschwindigkeit:</b> a = 0 → F_res = 0 → die Hubkraft ist genau so gross wie die Gewichtskraft: F_H = "+P(Fg,0)+" N"])};}},
     {level:"mittel",gen:function(){var m=pick([2,5,10,100]),a=pick([1,2,3]),Fg=m*10,Fs=Fg+m*a;return{q:"Ein Kran hebt eine Last der Masse "+m+" kg (g ≈ 10 m/s²). Das Seil zieht mit "+Fs+" N nach oben. a) Wie gross ist die Gewichtskraft? b) Welche Beschleunigung hat die Last?",hint:"Resultierende Kraft = Seilkraft − Gewichtskraft. Dann F_res = m·a.",sol:steps(["<b>Gewichtskraft:</b> F_G = m·g = "+m+"·10 = "+P(Fg,0)+" N","<b>Resultierende:</b> F_res = F_S − F_G = "+Fs+" − "+Fg+" = "+P(m*a,0)+" N (nach oben)","<b>Beschleunigung:</b> a = F_res/m = "+P(a,1)+" m/s²"])};}},
-    {level:"schwer",gen:function(){var m=pick([2,5,10]),a=pick([1,2,3]),Fg=m*10,Fh=Fg-m*a;return{q:"Du hältst einen "+m+"-kg-Stein (g ≈ 10 m/s²) und lässt ihn mit einer Aufwärtsbeschleunigung von... nein: Du lässt ihn mit "+a+" m/s² nach UNTEN beschleunigen. Wie gross ist die Kraft, die du mit der Hand auf den Stein ausübst? Und wie gross wäre sie bei konstanter Geschwindigkeit?",hint:"Nach unten beschleunigen: Die Handkraft ist kleiner als die Gewichtskraft. F_res = F_G − F_Hand = m·a.",sol:steps(["<b>Gewichtskraft:</b> F_G = "+m+"·10 = "+P(Fg,0)+" N","<b>Bedingung:</b> F_G − F_Hand = m·a → F_Hand = F_G − m·a = "+Fg+" − "+(m*a),"F_Hand = "+P(Fh,0)+" N","<b>Konstante Geschwindigkeit:</b> a = 0 → F_Hand = F_G = "+P(Fg,0)+" N"])};}}
+    {level:"schwer",gen:function(){var m=pick([2,5,10]),a=pick([1,2,3]),Fg=m*10,Fh=Fg-m*a;return{q:"Du hältst einen "+m+"-kg-Stein (g ≈ 10 m/s²) und lässt ihn mit "+a+" m/s² nach unten beschleunigen. Wie gross ist die Kraft, die du mit der Hand auf den Stein ausübst? Und wie gross wäre sie bei konstanter Geschwindigkeit?",hint:"Nach unten beschleunigen: Die Handkraft ist kleiner als die Gewichtskraft. F_res = F_G − F_Hand = m·a.",sol:steps(["<b>Gewichtskraft:</b> F_G = "+m+"·10 = "+P(Fg,0)+" N","<b>Bedingung:</b> F_G − F_Hand = m·a → F_Hand = F_G − m·a = "+Fg+" − "+(m*a),"F_Hand = "+P(Fh,0)+" N","<b>Konstante Geschwindigkeit:</b> a = 0 → F_Hand = F_G = "+P(Fg,0)+" N"])};}}
   ]}
 
 ]};
@@ -1141,6 +1154,6 @@ if(typeof route==="function"){ try{ route(); }catch(e){} }
 })();
 
 </script>
-<script src="extras.js?v=6"></script>
+<script src="extras.js?v=7"></script>
 </body>
 </html>

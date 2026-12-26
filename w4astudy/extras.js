@@ -1,14 +1,21 @@
+/* Im Design "Neu" stehen Symbole aus neu.js statt Emojis */
+const W4N=window.W4A_NEU||null, emo=t=>W4N?"":t;
+
 /* Dunkelmodus und Probeprüfung */
 (function(){
   const root=document.documentElement;
   const btn=document.createElement("button");
   btn.className="theme-btn"; btn.type="button";
   const modes=["light","dark","bunt"], look={light:["☀️","Hell"],dark:["🌙","Dunkel"],bunt:["🌈","Bunt"]};
-  function paint(){ const m=look[root.dataset.theme]||look.light; btn.textContent=m[0]; btn.title="Modus: "+m[1]+" (tippen zum Wechseln)"; btn.setAttribute("aria-label",btn.title); }
+  function paint(){ const m=look[root.dataset.theme]||look.light; if(W4N) btn.innerHTML=W4N.ic({light:"sonne",dark:"mond",bunt:"palette"}[root.dataset.theme]||"sonne"); else btn.textContent=m[0]; btn.title="Modus: "+m[1]+" (tippen zum Wechseln)"; btn.setAttribute("aria-label",btn.title); }
+  window.w4aFarbe=function(t){
+    root.dataset.theme=t;
+    try{ localStorage.setItem("w4a_theme",t); }catch(e){}
+    paint(); if(W4N) W4N.farbeDanach();
+  };
   btn.onclick=function(){
-    root.dataset.theme=modes[(modes.indexOf(root.dataset.theme)+1)%modes.length];
-    try{ localStorage.setItem("w4a_theme",root.dataset.theme); }catch(e){}
-    paint(); toast("Modus: "+(look[root.dataset.theme])[1]);
+    window.w4aFarbe(modes[(modes.indexOf(root.dataset.theme)+1)%modes.length]);
+    toast("Modus: "+(look[root.dataset.theme])[1]);
   };
   paint();
   document.body.appendChild(btn);
@@ -31,13 +38,14 @@
   function exam(id){
     const e=examById(id); if(!e) return;
     const list=pickTasks(id), res={};
-    box.innerHTML='<a class="backlink" href="#pruefung/'+esc(id)+'">← Zurück zu '+esc(e.subject)+'</a>'+
+    if(W4N){ setNav("pruefungen"); W4N.setzeFach(e); }
+    box.innerHTML='<header class="kopf">'+(W4N?W4N.zurueck("#pruefung/"+esc(id),e.subject):'<a class="backlink" href="#pruefung/'+esc(id)+'">← Zurück zu '+esc(e.subject)+'</a>')+
       '<div class="page-head"><h1>Probeprüfung '+esc(e.subject)+'</h1>'+
-      '<p class="sub">Löse jede Aufgabe auf Papier, öffne dann die Lösung und bewerte dich ehrlich.</p></div>'+
-      list.map((t,i)=>'<div class="task-card" data-i="'+i+'"><div class="task-q">Aufgabe '+(i+1)+': '+t.q+'</div>'+
+      '<p class="sub">Löse jede Aufgabe auf Papier, öffne dann die Lösung und bewerte dich ehrlich.</p></div></header>'+
+      list.map((t,i)=>'<div class="task-card" data-i="'+i+'">'+(W4N?'<div class="task-kopf"><h2>Aufgabe '+(i+1)+'</h2></div><div class="task-q">'+W4N.satz(t.q)+'</div>':'<div class="task-q">Aufgabe '+(i+1)+': '+t.q+'</div>')+
         '<button class="btn btn-primary btn-sm" data-a="sol">Lösung anzeigen</button>'+
-        '<div class="solution-box">'+t.sol+'<div class="grade"><button class="btn btn-line btn-sm" data-a="1">✅ Richtig</button>'+
-        '<button class="btn btn-line btn-sm" data-a="0">❌ Falsch</button></div></div></div>').join("")+
+        '<div class="solution-box">'+(W4N?W4N.satz(t.sol):t.sol)+'<div class="grade"><button class="btn btn-line btn-sm" data-a="1">'+emo("✅ ")+'Richtig</button>'+
+        '<button class="btn btn-line btn-sm" data-a="0">'+emo("❌ ")+'Falsch</button></div></div></div>').join("")+
       '<div class="stat probe-score" role="status"></div><button class="btn btn-ghost" data-a="new">Neue Probeprüfung</button>';
     const score=box.querySelector(".probe-score");
     function update(){
@@ -59,7 +67,7 @@
   function hook(){
     const p=location.hash.slice(1).split("/");
     if(p[0]==="probe") return exam(p[1]);
-    if(p[0]==="pruefung" && goalsOf(p[1]).some(g=>(g.tasks||[]).length)){
+    if(!W4N && p[0]==="pruefung" && goalsOf(p[1]).some(g=>(g.tasks||[]).length)){
       const a=document.createElement("a");
       a.className="btn btn-primary probe-start"; a.href="#probe/"+p[1]; a.textContent="📝 Probeprüfung starten";
       a.classList.add("btn-sm");
@@ -81,7 +89,7 @@
   function load(){ try{ return JSON.parse(localStorage.getItem("w4a_streak"))||{}; }catch(e){ return {}; } }
   function paint(){
     const s=load(), alive=s.last===day(0)||s.last===day(-1), n=alive?s.count:0;
-    chip.textContent="🔥 "+n;
+    if(W4N) chip.innerHTML=W4N.ic("flamme")+n; else chip.textContent="🔥 "+n;
     chip.title="Lernserie: "+n+(n===1?" Tag":" Tage")+(s.last===day(0)?" (heute erledigt)":" (öffne heute eine Lösung)");
     chip.setAttribute("aria-label",chip.title);
     chip.classList.toggle("done",s.last===day(0));
@@ -93,7 +101,7 @@
     if(s.last!==day(0)){
       const n=s.last===day(-1)?s.count+1:1;
       try{ localStorage.setItem("w4a_streak",JSON.stringify({last:day(0),count:n})); }catch(e){}
-      paint(); toast("🔥 Lernserie: "+n+(n===1?" Tag":" Tage"));
+      paint(); toast(emo("🔥 ")+"Lernserie: "+n+(n===1?" Tag":" Tage"));
     }
   },true);
   chip.onclick=function(){ toast(chip.title); };
@@ -205,13 +213,13 @@
     setNav("hausaufgaben");
     const list=load().sort((a,b)=>a.done-b.done || (a.date||"9999").localeCompare(b.date||"9999"));
     box.innerHTML='<div class="page-head"><h1>Hausaufgaben</h1><p class="sub">Was du machen musst und deine Lösung dazu. Gespeichert wird nur auf diesem Gerät.</p></div>'+
-      (list.length?list.map(h=>'<div class="task-card hw'+(h.done?' hw-done':'')+'" data-id="'+h.id+'">'+
-        '<b>'+esc(h.subject)+'</b> · '+(h.done?"erledigt":due(h.date))+'<div class="hw-text">'+esc(h.task)+'</div>'+
+      (list.length?list.map(h=>'<div class="task-card hw'+(h.done?' hw-done':'')+'" data-id="'+h.id+'"'+(W4N?' data-fach="'+W4N.fach(h)+'"':'')+'>'+
+        (W4N?'<div class="hw-kopf">'+(h.date?W4N.blatt(h.date,true):'')+'<div><h2>'+esc(h.subject)+'</h2><p>'+(h.done?"erledigt":h.date?W4N.rest(h.date).replace("vorbei","überfällig")+", "+W4N.langesDatum(h.date):"ohne Datum")+'</p></div></div>':'<b>'+esc(h.subject)+'</b> · '+(h.done?"erledigt":due(h.date)))+'<div class="hw-text">'+esc(h.task)+'</div>'+
         '<div class="field"><label for="s'+h.id+'">Meine Lösung</label><textarea id="s'+h.id+'" rows="4">'+esc(h.solution)+'</textarea></div>'+
         '<div class="hw-photos">'+(h.photos||[]).map((p,i)=>'<span class="hw-photo"><img src="'+p+'" alt="Foto '+(i+1)+' zur Lösung"><button type="button" class="btn btn-line btn-sm" data-rm="'+i+'" aria-label="Foto '+(i+1)+' entfernen">✕</button></span>').join("")+'</div>'+
-        ((h.photos||[]).length<MAXPHOTOS?'<label class="btn btn-line btn-sm hw-add">📷 Foto anhängen<input type="file" accept="image/*" multiple hidden></label> ':'')+
+        '<div class="knoepfe">'+((h.photos||[]).length<MAXPHOTOS?'<label class="btn btn-line btn-sm hw-add">'+emo("📷 ")+'Foto anhängen<input type="file" accept="image/*" multiple hidden></label> ':'')+
         '<button class="btn btn-primary btn-sm" data-a="post">Lösung einsenden</button> '+
-        '<button class="btn btn-line btn-sm" data-a="done">'+(h.done?"Wieder offen":"✅ Erledigt")+'</button></div>').join("")
+        '<button class="btn btn-line btn-sm" data-a="done">'+(h.done?"Wieder offen":emo("✅ ")+"Erledigt")+'</button></div></div>').join("")
         :'<p>Noch keine Hausaufgaben eingetragen.</p>');
     box.querySelectorAll(".hw").forEach(card=>{
       const id=Number(card.dataset.id);
@@ -341,7 +349,7 @@
     const rec=run.score>best();
     if(rec){ try{ localStorage.setItem("w4a_kugel",run.score); }catch(e){} }
     const o=document.getElementById("fo"); o.hidden=false;
-    o.innerHTML='<p class="fly-big">'+(rec?"🎉 Neuer Rekord!":"Game Over")+'</p><p>Punkte: <b>'+run.score+'</b>'+(rec?'':' · Rekord: '+best())+'</p><button class="btn btn-primary" id="fstart">Nochmals</button>';
+    o.innerHTML='<p class="fly-big">'+(rec?emo("🎉 ")+"Neuer Rekord!":"Game Over")+'</p><p>Punkte: <b>'+run.score+'</b>'+(rec?'':' · Rekord: '+best())+'</p><button class="btn btn-primary" id="fstart">Nochmals</button>';
     document.getElementById("fq").textContent="Rekord: "+best();
     const ctx=document.getElementById("fc").getContext("2d");
     const b=document.getElementById("fstart"); b.onclick=()=>start(ctx); b.focus();
@@ -388,7 +396,7 @@
   document.body.appendChild(dock);
 })();
 
-/* Design-Umschalter: Klassisch / Ruhig (Ruhig blendet Emojis aus) */
+/* Design-Umschalter: Neu / Klassisch / Ruhig (Ruhig blendet Emojis aus) */
 (function(){
   const root=document.documentElement, sw=document.getElementById("designSwitch");
   const EMO=/[\u{1F300}-\u{1FAFF}\u2600-\u2712\u2716-\u27BF\u2B50\uFE0F]/gu, NAMES={light:"Hell",dark:"Dunkel",bunt:"Bunt"};
@@ -409,7 +417,7 @@
     busy=false;
   }
   function apply(d){
-    try{ localStorage.setItem("w4a_design",d); }catch(e){}
+    try{ localStorage.setItem("w4a_design2",d); }catch(e){}
     location.reload();
   }
   sw&&sw.addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) apply(b.dataset.d); });
@@ -422,7 +430,7 @@
 (function(){
   const b=document.createElement("button"); b.type="button"; b.className="side-toggle"; b.setAttribute("aria-controls","topbar");
   const bar=document.querySelector(".topbar"); if(bar&&!bar.id) bar.id="topbar";
-  function paint(){ const c=document.body.classList.contains("side-closed"); b.textContent=c?"Menü einblenden":"Menü ausblenden"; b.setAttribute("aria-expanded",String(!c)); }
+  function paint(){ const c=document.body.classList.contains("side-closed"); const t=c?"Menü einblenden":"Menü ausblenden"; if(W4N){ b.innerHTML=W4N.ic("leiste")+"<span>Menü</span>"; b.title=t; b.setAttribute("aria-label",t); } else b.textContent=t; b.setAttribute("aria-expanded",String(!c)); }
   try{ if(localStorage.getItem("w4a_side")==="zu") document.body.classList.add("side-closed"); }catch(e){}
   b.onclick=function(){ document.body.classList.toggle("side-closed"); try{ localStorage.setItem("w4a_side",document.body.classList.contains("side-closed")?"zu":"auf"); }catch(e){} paint(); };
   document.body.appendChild(b); paint();
