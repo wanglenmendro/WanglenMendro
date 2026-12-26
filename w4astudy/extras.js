@@ -251,21 +251,6 @@ const W4N=window.W4A_NEU||null, emo=t=>W4N?"":t;
   hook();
 })();
 
-/* Musikauswahl */
-(function(){
-  const mus=document.getElementById("bgMusic"), sel=document.createElement("select");
-  sel.className="music-select"; sel.setAttribute("aria-label","Musik wählen");
-  [["musik.mp3","Ruhig"],["musik-froh.mp3","Fröhlich"],["musik-regen.mp3","Regen"]].forEach(([v,t])=>sel.add(new Option("♪ "+t,v)));
-  try{ const v=localStorage.getItem("w4a_track"); if(v){ sel.value=v; mus.src=sel.value||"musik.mp3"; } }catch(e){}
-  sel.onchange=function(){
-    const playing=!mus.paused;
-    mus.src=sel.value;
-    if(playing) mus.play().catch(()=>{});
-    try{ localStorage.setItem("w4a_track",sel.value); }catch(e){}
-  };
-  document.body.appendChild(sel);
-})();
-
 /* Spiel: Kugelflug. Tippen lässt die Kugel steigen; durch die Lücken fliegen, Sterne einsammeln. */
 (function(){
   const box=document.getElementById("app"), nav=document.getElementById("mainnav");
@@ -384,16 +369,12 @@ const W4N=window.W4A_NEU||null, emo=t=>W4N?"":t;
   hook();
 })();
 
-/* Bedienelemente ordnen: Serie und Modus in die Kopfzeile, Musik als Leiste */
+/* Bedienelemente ordnen: Serie und Modus in die Kopfzeile */
 (function(){
   const bar=document.querySelector(".topbar-in"), tools=document.createElement("div");
   tools.className="top-tools";
   [".streak",".theme-btn"].forEach(q=>{ const el=document.querySelector(q); if(el) tools.appendChild(el); });
   if(bar) bar.appendChild(tools);
-  const dock=document.createElement("div");
-  dock.className="music-dock"; dock.setAttribute("role","group"); dock.setAttribute("aria-label","Musik");
-  [".music-select","#musicBtn"].forEach(q=>{ const el=document.querySelector(q); if(el) dock.appendChild(el); });
-  document.body.appendChild(dock);
 })();
 
 /* Design-Umschalter: Neu / Klassisch / Ruhig (Ruhig blendet Emojis aus) */

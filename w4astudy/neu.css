@@ -123,14 +123,33 @@ img,svg,video{display:block;max-width:100%}
 .wahl{display:inline-flex;gap:3px;padding:3px;background:var(--nebel);border-radius:12px}
 .wahl button,.design-switch button{min-height:40px;padding:0 14px;border:0;border-radius:9px;background:none;color:var(--tinte);font:600 1rem/1 var(--titel);cursor:pointer}
 .wahl button[aria-pressed="true"],.design-switch button[aria-pressed="true"]{background:var(--gelb);color:var(--auf-gelb)}
-.music-dock{display:flex;align-items:center;gap:6px}
+.music-dock{display:flex;align-items:center;gap:4px;min-width:0}
 .music-select{height:44px;max-width:160px;padding:0 34px 0 12px;border:1.5px solid var(--linie);border-radius:10px;background-color:var(--papier);color:var(--tinte);font:600 1rem/1 var(--text)}
 select{-webkit-appearance:none;appearance:none;background-repeat:no-repeat;background-size:6px 6px,6px 6px;background-position:right 18px center,right 12px center;
   background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%)}
-.music-btn{width:44px;height:44px;border:0;border-radius:10px;background:var(--nebel);color:var(--tinte);display:grid;place-items:center;cursor:pointer}
+.music-btn{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:var(--nebel);color:var(--tinte);display:grid;place-items:center;cursor:pointer}
 .music-btn .an,.music-btn.playing .aus{display:none}
 .music-btn.playing .an{display:block}
 .music-btn.playing{background:var(--gelb);color:var(--auf-gelb)}
+.musik-weiter{flex:none;width:40px;height:44px;border:0;border-radius:10px;background:none;color:var(--tinte);display:grid;place-items:center;cursor:pointer}
+.musik-weiter:hover{background:var(--nebel)}
+.musik-weiter:disabled{opacity:.35;background:none;cursor:default}
+.musik-titel{min-width:0;margin:0;color:var(--tinte-2);font:500 .97rem/1.3 var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.musik-zeile{display:flex;align-items:center;gap:12px;min-width:0}
+.musik-zeile .musik-titel{flex:1}
+#musikOrt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;padding-top:6px}
+#musikOrt .music-dock{justify-self:end;max-width:100%}
+#musikOrt .music-select{min-width:0;flex:0 1 auto}
+#musikOrt .musik-zeile{grid-column:1/-1}
+#musikOrt .musik-laut{display:none}
+@media(max-width:350px){.music-select{padding:0 26px 0 10px}}
+.musik-laut{-webkit-appearance:none;appearance:none;height:28px;margin:0;background:none;color:var(--tinte);cursor:pointer;
+  --spur:linear-gradient(90deg,currentColor var(--wert,70%),var(--linie) var(--wert,70%))}
+.musik-laut[hidden]{display:none}
+.musik-laut::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--spur)}
+.musik-laut::-moz-range-track{height:4px;border-radius:2px;background:var(--spur)}
+.musik-laut::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border:0;border-radius:50%;background:currentColor}
+.musik-laut::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:currentColor}
 
 /* ---------- Knöpfe ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border:0;border-radius:11px;cursor:pointer;
@@ -450,8 +469,11 @@ footer a{color:inherit}
   #mainnav a:hover{background:var(--nebel)}
   #mainnav a.active{background:var(--gelb);color:var(--auf-gelb)}
   .top-tools{margin:auto 0 0;flex-wrap:wrap;gap:4px}
-  .top-tools .music-dock{order:-1;flex:1 0 100%;margin-bottom:6px}
-  .top-tools .music-dock .music-select{flex:1;max-width:none;min-width:0}
+  .top-tools .musik-weiter{min-width:0;width:38px;padding:0}
+  .top-tools .music-dock{order:-2;flex:1 1 100%;width:100%}
+  .top-tools .musik-zeile{order:-1;flex:1 0 100%;min-height:28px;padding:0 4px 0 2px;margin-bottom:2px}
+  .top-tools .musik-laut{flex:0 0 88px;min-width:0}
+  .top-tools .music-dock .music-select{flex:1;max-width:none;min-width:0;padding:0 26px 0 10px}
   .top-tools .music-btn:not(.playing){background:var(--nebel)}
   .top-tools .music-btn.playing{background:var(--gelb);color:var(--auf-gelb)}
   .side-toggle{display:flex;align-items:center;gap:8px;position:fixed;top:22px;left:calc(var(--leiste) - 52px);z-index:60;height:40px;min-width:40px;justify-content:center;padding:0;border:0;border-radius:10px;background:none;color:var(--tinte-2);font:600 1.0625rem/1 var(--titel);cursor:pointer}

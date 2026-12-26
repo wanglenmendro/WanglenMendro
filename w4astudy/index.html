@@ -22,7 +22,7 @@
 (function(r){var d;try{d=localStorage.getItem("w4a_design2")}catch(e){}
 r.dataset.design=d==="klassisch"||d==="ruhig"?d:"neu";
 if(r.dataset.design==="neu"){document.querySelector("meta[name=viewport]").content+=", viewport-fit=cover";var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="";l.href="fonts/gabarito.woff2";document.head.appendChild(l)}})(document.documentElement)</script>
-<link rel="stylesheet" id="css-neu" href="neu.css?v=1">
+<link rel="stylesheet" id="css-neu" href="neu.css?v=2">
 <style id="css-alt">
 @font-face{font-family:"Bricolage Grotesque";src:url("fonts/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Public Sans";src:url("fonts/public-sans.woff2") format("woff2");font-weight:100 900;font-display:swap}
@@ -243,6 +243,10 @@ nav.mainnav{order:3;flex-basis:100%}
 .music-dock{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:4px;background:var(--paper);border:1.5px solid var(--line);border-radius:99px;padding:4px 4px 4px 8px;box-shadow:var(--shadow)}
 .music-dock .music-select{position:static;border:none;background:transparent;padding:6px 4px}
 .music-dock .music-btn{position:static;width:40px;height:40px;font-size:1.05rem;box-shadow:none}
+.musik-weiter{width:36px;height:40px;display:grid;place-items:center;border:0;border-radius:99px;background:none;color:inherit;cursor:pointer}
+.musik-weiter:hover{background:var(--mist)}
+.musik-weiter:disabled{opacity:.35;background:none;cursor:default}
+.musik-zeile{display:none}
 footer{padding-bottom:84px}
 /* Probeprüfung-Knopf in der Lernziele-Zeile */
 .section-head .probe-start{margin:0}
@@ -398,9 +402,9 @@ document.getElementById(document.documentElement.dataset.design==="neu"?"css-alt
 <div id="toast" role="status"></div>
 
 <button id="musicBtn" class="music-btn" aria-label="Musik an/aus" title="Entspannte Lernmusik an/aus"><span>🎵</span></button>
-<audio id="bgMusic" loop preload="none" src="musik.mp3"></audio>
+<audio id="bgMusic" preload="none"></audio>
 
-<script src="neu.js?v=1"></script>
+<script src="neu.js?v=2"></script>
 <script>
 "use strict";
 /* ================= Konfiguration ================= */
@@ -895,30 +899,9 @@ function viewUeber(){
       '<p style="margin-top:10px;color:var(--ink-soft)">E-Mail-Adressen werden nur für die freiwilligen Benachrichtigungen verwendet, niemals öffentlich gezeigt und nicht an Dritte weitergegeben. Abmelden ist jederzeit mit einer kurzen E-Mail möglich.</p></div>'+
     '<div class="stat"><div class="big" style="font-size:1.3rem;font-family:var(--font-display)">Kontakt</div>'+
       '<p style="margin-top:10px;color:var(--ink-soft)">Fragen, Wünsche oder etwas zu melden? Schreib an <a href="mailto:'+OWNER_EMAIL+'">'+OWNER_EMAIL+'</a>.</p></div>'+
-  '</div>';
+  '</div>'+
+  '<p class="sub" style="margin-top:22px">Musik: HoliznaCC0, John Bartmann, Komiku und Loyalty Freak Music, für alle freigegeben auf <a href="https://freemusicarchive.org/" target="_blank" rel="noopener">freemusicarchive.org</a>. Danke!</p>';
 }
-
-/* ================= Hintergrundmusik ================= */
-(function(){
-  const btn=document.getElementById("musicBtn"), mus=document.getElementById("bgMusic");
-  let on=false, userTouched=false;
-  mus.addEventListener("canplaythrough",()=>btn.classList.add("visible"));
-  mus.addEventListener("error",()=>btn.classList.remove("visible"));
-  function toggle(){
-    userTouched=true;
-    if(on){ mus.pause(); btn.classList.remove("playing"); }
-    else{ mus.play().catch(()=>{ btn.classList.remove("visible"); }); btn.classList.add("playing"); }
-    on=!on;
-  }
-  btn.addEventListener("click",toggle);
-  /* Erster Klick irgendwo startet die Musik (Browser erlauben kein echtes Autoplay) */
-  document.addEventListener("click",function once(){
-    if(!userTouched){
-      mus.volume=0.35; mus.play().then(()=>{ btn.classList.add("visible","playing"); on=true; }).catch(()=>{});
-    }
-    document.removeEventListener("click",once);
-  });
-})();
 
 /* ================= Router ================= */
 function route(){
@@ -1154,6 +1137,7 @@ if(typeof route==="function"){ try{ route(); }catch(e){} }
 })();
 
 </script>
-<script src="extras.js?v=7"></script>
+<script src="musik.js?v=1"></script>
+<script src="extras.js?v=8"></script>
 </body>
 </html>

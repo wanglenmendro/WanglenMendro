@@ -276,6 +276,7 @@ function ueber(){
     '<h2>So funktioniert es</h2><p>Die Startseite zeigt die nächste Prüfung. Jede Prüfung hat ihre eigene Seite mit Lernzielen, und zu jedem Lernziel gibt es eine Erklärung, Aufgaben und den Lösungsweg. Die Lösung siehst du erst, wenn du sie öffnest.</p>'+
     '<h2>Farben</h2><p>Jedes Fach hat seine eigene Farbe. Gelb zeigt immer, was gerade dran ist.</p>'+
     '<h2>Mitmachen</h2><p>Fehlt etwas? <a href="#vorschlagen">Schlag Lernziele, Infos vom Lehrer oder Prüfungsthemen vor.</a> Alles wird persönlich geprüft, bevor es für alle erscheint.</p>'+
+    '<h2>Musik</h2><p>Die Stücke sind von '+[["holiznacc0/","HoliznaCC0"],["John_Bartmann/","John Bartmann"],["Komiku/","Komiku"],["Loyalty_Freak_Music/","Loyalty Freak Music"]].map(m=>'<a href="https://freemusicarchive.org/music/'+m[0]+'" target="_blank" rel="noopener">'+m[1]+'</a>').join(", ").replace(/, (?=[^,]*$)/," und ")+'. Sie haben ihre Musik für alle freigegeben. Danke!</p>'+
     '<h2>Datenschutz</h2><p>E-Mail-Adressen und Handynummern werden nur für die freiwilligen Benachrichtigungen verwendet, nie öffentlich gezeigt und nicht weitergegeben. Zum Abmelden genügt eine kurze E-Mail.</p>'+
     '<h2>Kontakt</h2><p>Fragen, Wünsche oder ein Fehler? Schreib an <a href="mailto:'+OWNER_EMAIL+'">'+OWNER_EMAIL+'</a>.</p></div>';
 }
@@ -311,7 +312,7 @@ function farbeDanach(){
   if(m) m.content={light:"#FFFFFF",dark:"#121A2B",bunt:"#FFF1F8"}[t]||"#FFFFFF";
 }
 document.addEventListener("DOMContentLoaded",function(){
-  const nav=document.getElementById("mainnav"), tools=document.querySelector(".top-tools"), dock=document.querySelector(".music-dock"), mus=document.getElementById("musicBtn");
+  const nav=document.getElementById("mainnav"), tools=document.querySelector(".top-tools"), mus=document.getElementById("musicBtn"), musik=document.querySelectorAll(".music-dock,.musik-zeile");
   app.removeAttribute("aria-live");
   NAV.forEach(n=>{ const a=nav.querySelector('[data-nav="'+n[0]+'"]'); if(a){ a.innerHTML=ic(n[2])+"<span>"+n[1]+"</span>"; nav.appendChild(a); } });
 
@@ -334,9 +335,9 @@ document.addEventListener("DOMContentLoaded",function(){
   mus.innerHTML=ic("play","aus")+ic("pause","an");
   const schnell=document.createElement("button"); schnell.type="button"; schnell.className="musik-kurz"; schnell.innerHTML=ic("note");
   schnell.onclick=()=>mus.click(); tools.insertBefore(schnell,tools.lastElementChild);
-  const ton=()=>{ const an=mus.classList.contains("playing"), t=an?"Musik ausschalten":"Musik einschalten"; [schnell,mus].forEach(b=>{ b.setAttribute("aria-pressed",String(an)); b.setAttribute("aria-label",t); b.title=t; }); };
-  new MutationObserver(ton).observe(mus,{attributes:true,attributeFilter:["class"]}); ton();
-  const breit=matchMedia("(min-width:900px)"), platz=()=>{ (breit.matches?tools:document.getElementById("musikOrt")).appendChild(dock); if(breit.matches) zu(); };
+  const ton=()=>["aria-pressed","aria-label","title"].forEach(n=>schnell.setAttribute(n,mus.getAttribute(n)));
+  new MutationObserver(ton).observe(mus,{attributes:true}); ton();
+  const breit=matchMedia("(min-width:900px)"), platz=()=>{ (breit.matches?tools:document.getElementById("musikOrt")).append(...musik); if(breit.matches) zu(); };
   if(breit.addEventListener) breit.addEventListener("change",platz); platz();
 
   farbeDanach();
