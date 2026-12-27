@@ -23,6 +23,9 @@
 r.dataset.design=d==="klassisch"||d==="ruhig"?d:"neu";
 if(r.dataset.design==="neu"){document.querySelector("meta[name=viewport]").content+=", viewport-fit=cover";var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="";l.href="fonts/gabarito.woff2";document.head.appendChild(l)}})(document.documentElement)</script>
 <link rel="stylesheet" id="css-neu" href="neu.css?v=2">
+<link rel="stylesheet" href="ueben.css?v=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="W4astudy">
 <style id="css-alt">
 @font-face{font-family:"Bricolage Grotesque";src:url("fonts/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Public Sans";src:url("fonts/public-sans.woff2") format("woff2");font-weight:100 900;font-display:swap}
@@ -404,7 +407,7 @@ document.getElementById(document.documentElement.dataset.design==="neu"?"css-alt
 <button id="musicBtn" class="music-btn" aria-label="Musik an/aus" title="Entspannte Lernmusik an/aus"><span>🎵</span></button>
 <audio id="bgMusic" preload="none"></audio>
 
-<script src="neu.js?v=2"></script>
+<script src="neu.js?v=3"></script>
 <script>
 "use strict";
 /* ================= Konfiguration ================= */
@@ -508,10 +511,52 @@ setInterval(()=>{
     const t=+el.dataset.deadline; const v=cdValues(t);
     ["d","h","m","s"].forEach(k=>{ const n=el.querySelector('[data-u="'+k+'"]'); if(n) n.textContent=String(v[k]).padStart(2,"0"); });
   });
-  document.querySelectorAll("[data-cdcompact]").forEach(el=>{
-    el.textContent = cdValues(+el.dataset.cdcompact).d>=0 ? "" : "";
-  });
 },1000);
+
+/* ================= Eigenes Resultat prüfen =================
+   Aufgaben liefern r:[[Name, Wert, Einheit, kannNegativSein], ...] */
+const RES=[];
+function zahl(t){
+  const m=/^[-+]?(\d+\.?\d*|\.\d+)/.exec(String(t).replace(/[\s'’]/g,"").replace(/[−–]/g,"-").replace(",","."));
+  return m?{x:parseFloat(m[0]),stellen:(m[0].split(".")[1]||"").length,ziffern:m[0].replace(/[^\d]/g,"").replace(/^0+/,"").length}:null;
+}
+function pruefe(text,r,g10){
+  const z=zahl(text), w=r[1]; if(!z) return {ok:false,leer:true};
+  const ab=Math.abs(z.x-w), rel=w?ab/Math.abs(w):ab, nah=(a,b)=>Math.abs(a-b)<=Math.abs(b)*0.01+1e-9;
+  if(rel<=0.01+1e-9||(z.ziffern>1&&ab<=0.5*Math.pow(10,-z.stellen)+1e-9)) return {ok:true};
+  if(w&&nah(z.x,-w)) return {ok:false,tipp:"Der Betrag stimmt, aber das Vorzeichen nicht."};
+  if(rel<=0.05) return {ok:false,tipp:"Fast. Runde erst ganz am Schluss"+(g10?" und rechne mit g = 10 m/s².":".")};
+  if(/^k?m\/[sh]$/.test(r[2])&&(nah(z.x,w*3.6)||nah(z.x,w/3.6))) return {ok:false,tipp:"Hast du km/h und m/s verwechselt? Gefragt ist "+r[2]+"."};
+  return {ok:false,tipp:"Stimmt noch nicht."};
+}
+function resFelder(r){
+  const id=RES.push(r)-1;
+  return '<div class="res-felder" data-res="'+id+'">'+r.map((x,i)=>'<label class="res-feld"><span>'+esc(x[0])+'</span><span class="res-ein"><input type="text" inputmode="'+(x[3]?"text":"decimal")+'" autocomplete="off" data-k="'+i+'" aria-describedby="rm'+id+'"><i>'+esc(x[2])+'</i></span></label>').join("")+'</div>';
+}
+function resHTML(s){
+  if(!s||!s.r) return "";
+  return '<form class="res" novalidate data-g="'+(/g ≈ 10/.test(s.q)?1:0)+'">'+resFelder(s.r)+'<button class="btn btn-line btn-sm" type="submit">Prüfen</button><p class="res-meldung" id="rm'+(RES.length-1)+'" role="status"></p></form>';
+}
+/* wertet alle Felder aus und färbt sie; ergibt {richtig, leer, tipps} */
+function resWerte(box,g10){
+  const r=RES[+box.dataset.res], out={richtig:0,leer:0,von:r.length,tipps:[]};
+  box.querySelectorAll("input").forEach(f=>{
+    const x=r[+f.dataset.k], e=pruefe(f.value,x,g10), feld=f.closest(".res-feld");
+    feld.classList.toggle("ja",e.ok); feld.classList.toggle("nein",!e.ok&&!e.leer);
+    if(e.ok||e.leer) f.removeAttribute("aria-invalid"); else f.setAttribute("aria-invalid","true");
+    if(e.ok) out.richtig++; else if(e.leer) out.leer++; else out.tipps.push((r.length>1?x[0]+": ":"")+e.tipp);
+  });
+  return out;
+}
+document.addEventListener("submit",ev=>{
+  const f=ev.target; if(!f.classList||!f.classList.contains("res")) return;
+  ev.preventDefault();
+  const w=resWerte(f.querySelector(".res-felder"),f.dataset.g==="1"), m=f.querySelector(".res-meldung");
+  const alle=w.richtig===w.von;
+  m.className="res-meldung"+(alle?" ja":w.tipps.length?" nein":"");
+  m.textContent=alle?"Richtig!":w.leer===w.von?"Gib zuerst dein Resultat als Zahl ein.":w.tipps.length?w.tipps.join(" "):w.richtig+" von "+w.von+" richtig. Es fehlt noch etwas.";
+  if(alle){ if(document.activeElement&&f.contains(document.activeElement)) document.activeElement.blur(); document.dispatchEvent(new CustomEvent("w4a-richtig")); }
+});
 
 /* ================= Ansichten ================= */
 function examCard(e){
@@ -535,8 +580,8 @@ function renderCompactCountdowns(){
     const e=examById(el.dataset.cdTarget); if(!e) return;
     el.textContent = cdBlock(deadlineOf(e.date),true);
   });
-  setTimeout(renderCompactCountdowns,30000);
 }
+setInterval(renderCompactCountdowns,30000);
 
 function viewDashboard(){
   setNav("dashboard");
@@ -652,7 +697,7 @@ function viewLernziel(examId,goalId){
     if(t.gen) btns+='<button class="btn btn-line btn-sm" onclick="w4aTaskBtn(this,\'new\')">🔄 Neue Zahlen</button>';
     btns+='</div>';
     return '<div class="task-card" data-ti="'+i+'"><span class="task-lvl '+lvl+'">'+lvl+'</span>'+
-      '<div class="task-q">Aufgabe '+(i+1)+': '+q+'</div>'+btns+
+      '<div class="task-q">Aufgabe '+(i+1)+': '+q+'</div>'+(pre?'':resHTML(st))+btns+
       (hint?'<div class="hint-box">'+hint+'</div>':'')+
       (sol?'<div class="solution-box'+(pre?' open':'')+'">'+sol+'</div>':'')+'</div>';
   }
@@ -700,6 +745,7 @@ window.w4aTaskBtn = function(btn,act){
   if(act==="new"&&t&&t.gen){
     cur.state[i]=t.gen();
     card.querySelector(".task-q").innerHTML="Aufgabe "+(i+1)+": "+cur.state[i].q;
+    const rf=card.querySelector("form.res"); if(rf) rf.outerHTML=resHTML(cur.state[i]);
     const hb=card.querySelector(".hint-box"); if(hb){ hb.innerHTML=cur.state[i].hint; hb.classList.remove("open"); }
     const sb=card.querySelector(".solution-box"); if(sb){ sb.innerHTML=cur.state[i].sol; sb.classList.remove("open"); }
     toast("Neue Zahlen — noch eine Runde! 🎲");
@@ -723,13 +769,12 @@ function viewLernziele(){
 }
 
 function gasSend(fields){
-  /* Best-Effort-Versand an das Apps Script des Betreibers (E-Mail an die hinterlegte Adresse). */
+  /* Versand an das Apps Script des Betreibers. Ergibt false, wenn die Anfrage nicht rausging (z. B. offline). */
   try{
     const fd = new FormData();
     Object.entries(fields).forEach(([k,v])=>fd.append(k,v));
-    fetch(GAS_URL,{method:"POST",mode:"no-cors",body:fd});
-    return true;
-  }catch(e){ return false; }
+    return fetch(GAS_URL,{method:"POST",mode:"no-cors",body:fd}).then(()=>true,()=>false);
+  }catch(e){ return Promise.resolve(false); }
 }
 
 function viewVorschlagen(examId){
@@ -763,7 +808,7 @@ function viewVorschlagen(examId){
     window._w4aFileData = null; /* keine Datei vom letzten Versand mitschicken */
     const entry = { id:"s"+Date.now(), exam:exam?exam.subject:"?", examId:exam?exam.id:"", type, title, desc,
       file:file?file.name:"", date:new Date().toLocaleDateString("de-CH"), status:"offen" };
-    S.suggestions.unshift(entry); saveState(S);
+    const knopf = ev.target.querySelector("button[type=submit]"); knopf.disabled = true;
     const sendFile = () => {
       const fields = { name:"W4astudy-Vorschlag: "+title, email:"w4astudy@beitrag.local",
         message:"NEUER BEITRAG AUF W4ASTUDY\n\nPrüfung: "+exam.subject+" ("+fmtDateShort(exam.date)+")\nArt: "+type+"\nTitel: "+title+"\n\nBeschreibung:\n"+desc };
@@ -772,7 +817,17 @@ function viewVorschlagen(examId){
         fields.fileMime = window._w4aFileData.mime;
         fields.fileData = window._w4aFileData.b64;
       }
-      gasSend(fields);
+      gasSend(fields).then(ok=>{ knopf.disabled=false; if(ok) fertig(); else toast("Senden hat nicht geklappt. Prüf deine Verbindung und versuch es nochmals."); });
+    };
+    const fertig = () => {
+    S.suggestions.unshift(entry); saveState(S);
+    document.getElementById("sug-form-wrap").classList.add("hidden");
+    const c = document.getElementById("sug-confirm");
+    c.classList.remove("hidden");
+    c.innerHTML = '<div class="confirm-card"><h3>Danke, dein Beitrag ist eingegangen! ✓</h3>'+
+      '<p>Er wurde zur Überprüfung übermittelt und erscheint erst nach Freigabe öffentlich. Zur Sicherheit kannst du ihn auch direkt per E-Mail senden:</p>'+
+      '<p style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="mailto:'+OWNER_EMAIL+'?subject='+encodeURIComponent("W4astudy-Vorschlag: "+title)+'&body='+encodeURIComponent("Prüfung: "+exam.subject+"\nArt: "+type+"\n\n"+desc)+'">Per E-Mail an '+OWNER_EMAIL+' senden</a></p></div>';
+    toast("Beitrag eingereicht — danke!");
     };
     if(file){
       const reader = new FileReader();
@@ -785,13 +840,6 @@ function viewVorschlagen(examId){
       reader.onerror = () => { toast("Datei konnte nicht gelesen werden — Beitrag wird ohne Anhang gesendet."); sendFile(); };
       reader.readAsDataURL(file);
     } else { sendFile(); }
-    document.getElementById("sug-form-wrap").classList.add("hidden");
-    const c = document.getElementById("sug-confirm");
-    c.classList.remove("hidden");
-    c.innerHTML = '<div class="confirm-card"><h3>Danke, dein Beitrag ist eingegangen! ✓</h3>'+
-      '<p>Er wurde zur Überprüfung übermittelt und erscheint erst nach Freigabe öffentlich. Zur Sicherheit kannst du ihn auch direkt per E-Mail senden:</p>'+
-      '<p style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="mailto:'+OWNER_EMAIL+'?subject='+encodeURIComponent("W4astudy-Vorschlag: "+title)+'&body='+encodeURIComponent("Prüfung: "+exam.subject+"\nArt: "+type+"\n\n"+desc)+'">Per E-Mail an '+OWNER_EMAIL+' senden</a></p></div>';
-    toast("Beitrag eingereicht — danke!");
   });
 }
 
@@ -799,20 +847,20 @@ function viewVorschlagen(examId){
 var FORMELN={
  kinematik:{name:"Kinematik",icon:"🚗",items:[
   {f:"v = Δs / Δt",d:"Geschwindigkeit",s:"v in m/s, Δs = Strecke in m, Δt = Zeitdauer in s",n:"Nur bei konstanter Geschwindigkeit!"},
-  {f:"1 m/s = 3,6 km/h",d:"Umrechnung",s:"km/h ÷ 3,6 = m/s · m/s · 3,6 = km/h",n:"Immer zuerst umrechnen, bevor man einsetzt."},
+  {f:"1 m/s = 3.6 km/h",d:"Umrechnung",s:"km/h ÷ 3.6 = m/s · m/s · 3.6 = km/h",n:"Immer zuerst umrechnen, bevor man einsetzt."},
   {f:"s₂ = s₁ + v·Δt",d:"Bewegungsgleichung (konstante Geschwindigkeit)",s:"s₁ = Startort, s₂ = Ort zum Schluss",n:"Schema: Formel → umlösen → einsetzen → Einheiten kontrollieren."},
   {f:"v_m = s_ges / t_ges",d:"Mittlere Geschwindigkeit",s:"Gesamtstrecke ÷ Gesamtzeit",n:"Nicht der Durchschnitt der Geschwindigkeiten!"},
   {f:"a = Δv / Δt",d:"Beschleunigung",s:"a in m/s², Δv = Geschwindigkeitsänderung in m/s",n:"Negativ = Bremsen (Bremsverzögerung)."},
   {f:"v = v₀ + a·Δt",d:"Geschwindigkeit bei Beschleunigung",s:"v₀ = Anfangsgeschwindigkeit",n:"Aus a = Δv/Δt umgeformt."},
   {f:"s = s₀ + v₀·t + ½·a·t²",d:"Beschleunigte Bewegung (Ort)",s:"s₀ = Startort, ½·a·t² = Fläche (Dreieck) im t-v-Diagramm",n:"a = 0 → gleichförmige Bewegung."},
   {f:"s_B = v₀² / (2·a)",d:"Bremsweg (ohne Zeit)",s:"a = Betrag der Bremsverzögerung",n:"Anhalteweg = Reaktionsweg (v₀·t_R) + Bremsweg. Doppelt so schnell → 4× so langer Bremsweg!"},
-  {f:"h = ½·g·t²",d:"Freier Fall",s:"g = 9,81 m/s² (gerundet 10), h = Fallhöhe",n:"Unabhängig von der Masse! Auch: t = √(2h/g), v = g·t = √(2gh)."},
+  {f:"h = ½·g·t²",d:"Freier Fall",s:"g = 9.81 m/s² (gerundet 10), h = Fallhöhe",n:"Unabhängig von der Masse! Auch: t = √(2h/g), v = g·t = √(2gh)."},
   {f:"v = v₀ − g·t",d:"Vertikaler Wurf (nach oben)",s:"Oben: v = 0 → t_h = v₀/g",n:"h_max = v₀²/(2g). Hinunter = freier Fall."},
   {f:"x = v_x · t",d:"Horizontaler Wurf (horizontal)",s:"v_x = konstant, t = Fallzeit",n:"Vertikal: h = ½·g·t² → t = √(2h/g). Beide Bewegungen sind unabhängig; verbunden über die Zeit t."}
  ]},
  dynamik:{name:"Dynamik (Kräfte II)",icon:"🧲",items:[
   {f:"F = m·a",d:"2. Gesetz von Newton",s:"F in Newton [N], m in kg, a in m/s²",n:"1 N = 1 kg·m/s². F = resultierende Kraft!"},
-  {f:"F_G = m·g",d:"Gewichtskraft",s:"F_G in N, g ≈ 9,81 m/s² (≈ 10)",n:"1 kg ≈ 10 N. Gewicht = Kraft, Masse = Trägheit (kg) — nicht verwechseln!"},
+  {f:"F_G = m·g",d:"Gewichtskraft",s:"F_G in N, g ≈ 9.81 m/s² (≈ 10)",n:"1 kg ≈ 10 N. Gewicht = Kraft, Masse = Trägheit (kg) — nicht verwechseln!"},
   {f:"a = F / (m₁ + m₂)",d:"System mit mehreren Massen",s:"m₁ = Wagen, m₂ = Zuggewicht",n:"Die Zugkraft F = m₂·g beschleunigt die GESAMTE Masse. Fadenkraft: F_A = m₁·a."},
   {f:"F_res = F₁ + F₂ + …",d:"Resultierende Kraft",s:"Kräfte in gleiche Richtung addieren, entgegengesetzte subtrahieren",n:"Konstante Geschwindigkeit → a = 0 → F_res = 0."},
   {f:"Trägheitsgesetz",d:"1. Gesetz von Newton",s:"«Jeder Gegenstand bleibt in seinem Zustand der Ruhe oder der gleichförmigen geradlinigen Bewegung, wenn er nicht durch Kräfte gezwungen wird, seinen Zustand zu ändern.»",n:"Trägheit = Bestreben, den Bewegungszustand beizubehalten. Masse = Trägheit in Zahlen (kg)."}
@@ -842,7 +890,7 @@ function viewFormeln(){
   '<div class="exam-card" style="max-width:640px"><ol style="padding-left:20px;display:grid;gap:8px">'+
   '<li><b>Formel algebraisch aufschreiben</b> (aus deiner Formelsammlung)</li>'+
   '<li><b>Formel nach der unbekannten Grösse umlösen</b></li>'+
-  '<li><b>Werte einsetzen</b> — Geschwindigkeit vorher in m/s umrechnen (÷3,6)</li>'+
+  '<li><b>Werte einsetzen</b> — Geschwindigkeit vorher in m/s umrechnen (÷3.6)</li>'+
   '<li><b>Rechnen und Einheiten kontrollieren</b> — Resultat mit Einheit angeben</li></ol>'+
   '<p style="margin-top:12px;font-size:.9rem;color:var(--ink-soft)">Denk daran: Ohne ersichtlichen Lösungsweg gibt es keine Teilpunkte — und lerne die <b>Konzepte</b>, nicht Aufgaben auswendig.</p></div></section>';
 }
@@ -874,14 +922,18 @@ function viewBenachrichtigungen(){
     if(!email && !tel){ toast("Gib eine E-Mail-Adresse oder Handynummer an."); return; }
     const kontakt = [email,tel].filter(Boolean).join(" / ");
     const types = NOTIF_TYPES.filter((t,i)=>document.getElementById("n-t"+i).checked);
-    S._notifSubs = S._notifSubs||[]; S._notifSubs.push({email,tel,types,date:new Date().toLocaleDateString("de-CH")}); saveState(S);
+    const knopf = ev.target.querySelector("button[type=submit]"); knopf.disabled = true;
     gasSend({ name:"W4astudy Benachrichtigungs-Anmeldung: "+kontakt, email:kontakt,
-      message:"NEUE ANMELDUNG FÜR W4ASTUDY-BENACHRICHTIGUNGEN\n\nE-Mail: "+(email||"-")+"\nHandy: "+(tel||"-")+"\nBenachrichtigungen:\n- "+types.join("\n- ")+"\n\nBitte aktivieren und dem Empfänger bestätigen (Double-Opt-in)." });
+      message:"NEUE ANMELDUNG FÜR W4ASTUDY-BENACHRICHTIGUNGEN\n\nE-Mail: "+(email||"-")+"\nHandy: "+(tel||"-")+"\nBenachrichtigungen:\n- "+types.join("\n- ")+"\n\nBitte aktivieren und dem Empfänger bestätigen (Double-Opt-in)." }).then(ok=>{
+    knopf.disabled = false;
+    if(!ok){ toast("Senden hat nicht geklappt. Prüf deine Verbindung und versuch es nochmals."); return; }
+    S._notifSubs = S._notifSubs||[]; S._notifSubs.push({email,tel,types,date:new Date().toLocaleDateString("de-CH")}); saveState(S);
     document.getElementById("notif-form-wrap").classList.add("hidden");
     const c = document.getElementById("notif-confirm"); c.classList.remove("hidden");
     c.innerHTML = '<div class="confirm-card"><h3>Anmeldung übermittelt ✓</h3>'+
       '<p>Du erhältst die ausgewählten Benachrichtigungen an <b>'+esc(kontakt)+'</b>, sobald die Anmeldung aktiviert ist. Abmelden: eine kurze E-Mail an '+esc(OWNER_EMAIL)+' genügt.</p></div>';
     toast("Anmeldung übermittelt!");
+    });
   });
 }
 
@@ -930,7 +982,7 @@ route();
    ================================================================== */
 (function(){
 "use strict";
-function F(x,d){ if(d===undefined){d=2;} return Number(x).toFixed(d).replace(".",","); }
+function F(x,d){ if(d===undefined){d=2;} return Number(x).toFixed(d); }
 function ri(a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
 function steps(list){ return list.map(function(s,i){ return '<div class="step"><span class="step-n">'+(i+1)+'</span><div>'+s+'</div></div>'; }).join(""); }
@@ -954,11 +1006,11 @@ window.__PHYSIK_GOALS = { physik: [
     '<p><b>Beispiel:</b> Ein Auto startet bei Kilometer 15 und fährt mit 100 km/h. Nach 2 h ist es bei s₂ = 15 km + 100 km/h · 2 h = <b>215 km</b>.</p>'+
     '<p><b>Wichtig:</b> Die Formel gilt nur bei <b>konstanter Geschwindigkeit</b>. Einheiten aufeinander abstimmen (km/h mit h, m/s mit s). Wer rückwärts fährt, hat ein negatives v.</p>',
   tasks:[
-    {level:"leicht",gen:function(){var v=ri(2,20),t=ri(4,30),ds=v*t;return{q:"Ein Velofahrer fährt "+t+" s lang konstant mit "+v+" m/s. Welche Distanz legt er zurück?",hint:"Δs = v·Δt — Geschwindigkeit mal Zeit.",sol:steps(["<b>Formel:</b> Δs = v·Δt","<b>Einsetzen:</b> Δs = "+v+" m/s · "+t+" s","<b>Resultat:</b> Δs = "+P(ds,0)+" m — Einheiten: m/s · s = m ✓"])};}},
-    {level:"mittel",gen:function(){var s1=ri(2,30),v=pick([60,66,80,90,100,120]),h=ri(1,4),s2=s1+v*h;return{q:"Ein Zug startet bei Kilometer "+s1+" und fährt mit konstanten "+v+" km/h. An welcher Position befindet er sich nach "+h+" Stunde"+(h>1?"n":"")+"?",hint:"Bewegungsgleichung s₂ = s₁ + v·Δt. Δt ist hier in Stunden, v in km/h — die Einheiten passen zusammen.",sol:steps(["<b>Formel:</b> s₂ = s₁ + v·Δt","<b>Einsetzen:</b> s₂ = "+s1+" km + "+v+" km/h · "+h+" h","<b>Resultat:</b> s₂ = "+s1+" km + "+(v*h)+" km = "+P(s2,0)+" km — Einheiten: km/h · h = km ✓"])};}},
+    {level:"leicht",gen:function(){var v=ri(2,20),t=ri(4,30),ds=v*t;return{r:[["Strecke",ds,"m"]],q:"Ein Velofahrer fährt "+t+" s lang konstant mit "+v+" m/s. Welche Distanz legt er zurück?",hint:"Δs = v·Δt — Geschwindigkeit mal Zeit.",sol:steps(["<b>Formel:</b> Δs = v·Δt","<b>Einsetzen:</b> Δs = "+v+" m/s · "+t+" s","<b>Resultat:</b> Δs = "+P(ds,0)+" m — Einheiten: m/s · s = m ✓"])};}},
+    {level:"mittel",gen:function(){var s1=ri(2,30),v=pick([60,66,80,90,100,120]),h=ri(1,4),s2=s1+v*h;return{r:[["Position",s2,"km"]],q:"Ein Zug startet bei Kilometer "+s1+" und fährt mit konstanten "+v+" km/h. An welcher Position befindet er sich nach "+h+" Stunde"+(h>1?"n":"")+"?",hint:"Bewegungsgleichung s₂ = s₁ + v·Δt. Δt ist hier in Stunden, v in km/h — die Einheiten passen zusammen.",sol:steps(["<b>Formel:</b> s₂ = s₁ + v·Δt","<b>Einsetzen:</b> s₂ = "+s1+" km + "+v+" km/h · "+h+" h","<b>Resultat:</b> s₂ = "+s1+" km + "+(v*h)+" km = "+P(s2,0)+" km — Einheiten: km/h · h = km ✓"])};}},
     {level:"schwer",gen:function(){var h=ri(1,4),v=pick([40,50,60,80,90,120]),s1=ri(5,60),ds=v*h,s2=s1+ds,mode=pick(["v","t"]);
-      if(mode==="v"){return{q:"Ein Zug fährt von Kilometer "+s1+" nach Kilometer "+s2+" und benötigt dafür "+h+" h. Wie gross ist seine Geschwindigkeit?",hint:"Löse s₂ = s₁ + v·Δt nach v auf.",sol:steps(["<b>Formel:</b> s₂ = s₁ + v·Δt","<b>Nach v auflösen:</b> v = (s₂ − s₁)/Δt","<b>Einsetzen:</b> v = ("+s2+" − "+s1+") km / "+h+" h = "+ds+" km / "+h+" h","<b>Resultat:</b> v = "+P(v,0)+" km/h ✓"])};}
-      return{q:"Ein Zug startet bei Kilometer "+s1+" und fährt mit konstanten "+v+" km/h. Nach wie vielen Stunden erreicht er Kilometer "+s2+"?",hint:"Löse s₂ = s₁ + v·Δt nach Δt auf.",sol:steps(["<b>Formel:</b> s₂ = s₁ + v·Δt","<b>Nach Δt auflösen:</b> Δt = (s₂ − s₁)/v","<b>Einsetzen:</b> Δt = ("+s2+" − "+s1+") km / "+v+" km/h","<b>Resultat:</b> Δt = "+P(h,0)+" h"])};}}
+      if(mode==="v"){return{r:[["Geschwindigkeit",v,"km/h"]],q:"Ein Zug fährt von Kilometer "+s1+" nach Kilometer "+s2+" und benötigt dafür "+h+" h. Wie gross ist seine Geschwindigkeit?",hint:"Löse s₂ = s₁ + v·Δt nach v auf.",sol:steps(["<b>Formel:</b> s₂ = s₁ + v·Δt","<b>Nach v auflösen:</b> v = (s₂ − s₁)/Δt","<b>Einsetzen:</b> v = ("+s2+" − "+s1+") km / "+h+" h = "+ds+" km / "+h+" h","<b>Resultat:</b> v = "+P(v,0)+" km/h ✓"])};}
+      return{r:[["Zeit",h,"h"]],q:"Ein Zug startet bei Kilometer "+s1+" und fährt mit konstanten "+v+" km/h. Nach wie vielen Stunden erreicht er Kilometer "+s2+"?",hint:"Löse s₂ = s₁ + v·Δt nach Δt auf.",sol:steps(["<b>Formel:</b> s₂ = s₁ + v·Δt","<b>Nach Δt auflösen:</b> Δt = (s₂ − s₁)/v","<b>Einsetzen:</b> Δt = ("+s2+" − "+s1+") km / "+v+" km/h","<b>Resultat:</b> Δt = "+P(h,0)+" h"])};}}
   ]},
 
 { id:"p23b", title:"2.3 — Treffpunkt zweier Bewegungen berechnen",
@@ -966,11 +1018,11 @@ window.__PHYSIK_GOALS = { physik: [
   explanation:'<p>Sind zwei Objekte unterwegs, fragt man: <b>Wo und wann begegnen sie sich?</b></p>'+
     '<p><b>Fahren sie aufeinander zu</b>, schliessen sie die anfängliche Lücke zusammen mit <b>v₁ + v₂</b> pro Zeiteinheit. Die Zeit bis zum Treffpunkt ist also t = Lücke/(v₁+v₂). Den Ort bekommt man, indem man diese Zeit in die Bewegungsgleichung eines der beiden Objekte einsetzt.</p>'+
     '<p><b>Fahren sie in dieselbe Richtung</b>, ist die relative Geschwindigkeit die <b>Differenz</b> der Geschwindigkeiten: Der schnellere holt auf, indem er pro Stunde um (v_schnell − v_langsam) näher rückt.</p>'+
-    '<p><b>Im Diagramm:</b> Der Treffpunkt ist der <b>Schnittpunkt der beiden Geraden</b> im t-s-Diagramm — dort haben beide Objekt zur gleichen Zeit den gleichen Ort. Die Steigung jeder Geraden ist die jeweilige Geschwindigkeit.</p>'+
+    '<p><b>Im Diagramm:</b> Der Treffpunkt ist der <b>Schnittpunkt der beiden Geraden</b> im t-s-Diagramm — dort haben beide Objekte zur gleichen Zeit den gleichen Ort. Die Steigung jeder Geraden ist die jeweilige Geschwindigkeit.</p>'+
     '<p><b>Beispiel:</b> Zwei Züge, 100 km auseinander, mit 60 und 40 km/h aufeinander zu: t = 100/(60+40) = 1 h; Zug A ist dann bei 60·1 = <b>60 km</b> ab seinem Start.</p>',
   tasks:[
-    {level:"mittel",gen:function(){var d=pick([90,120,150,180,240,300]),v1=ri(60,120),v2=ri(50,110),t=d/(v1+v2),ort=v1*t;return{q:"Zwei Züge fahren auf derselben Strecke "+d+" km voneinander entfernt und direkt aufeinander zu. Zug A fährt "+v1+" km/h, Zug B "+v2+" km/h. Nach wie vielen Stunden treffen sie sich — und an welchem Ort, gemessen ab dem Startpunkt von Zug A?",hint:"Aufeinander zu → die Lücke schliesst sich mit v₁ + v₂ pro Stunde. Danach den Ort mit s = v₁·t berechnen.",sol:steps(["<b>Relative Geschwindigkeit:</b> v₁ + v₂ = "+v1+" + "+v2+" = "+(v1+v2)+" km/h","<b>Zeit bis zum Treffpunkt:</b> t = d/(v₁+v₂) = "+d+"/"+(v1+v2)+" = "+P(t,2)+" h","<b>Ort ab Startpunkt A:</b> s = v₁·t = "+v1+" · "+F(t,2)+" = "+P(ort,1)+" km"])};}},
-    {level:"schwer",gen:function(){var vA=ri(80,120),diff=pick([10,20,30,40]),t=pick([0.5,1,1.5,2,2.5,3]),dB=diff*t,vB=vA-diff,ort=vA*t;return{q:"Zug B startet bei Kilometer "+dB+" mit "+vB+" km/h in dieselbe Richtung wie Zug A, der bei Kilometer 0 mit "+vA+" km/h startet. Nach wie vielen Stunden holt Zug A Zug B ein — und bei welchem Kilometer?",hint:"Der Vorsprung von B ist "+dB+" km. A holt pro Stunde (v_A − v_B) km auf.",sol:steps(["<b>Aufholgeschwindigkeit:</b> v_A − v_B = "+vA+" − "+vB+" = "+diff+" km/h","<b>Zeit:</b> t = Vorsprung / Aufholgeschwindigkeit = "+dB+"/"+diff+" = "+P(t,2)+" h","<b>Ort:</b> s = v_A·t = "+vA+"·"+F(t,2)+" = "+P(ort,1)+" km","<b>Kontrolle mit Zug B:</b> s = "+dB+" + v_B·t = "+dB+" + "+vB+"·"+F(t,2)+" = "+F(dB+vB*t,1)+" km ✓"])};}}
+    {level:"mittel",gen:function(){var d=pick([90,120,150,180,240,300]),v1=ri(60,120),v2=ri(50,110),t=d/(v1+v2),ort=v1*t;return{r:[["Zeit",t,"h"],["Ort",ort,"km"]],q:"Zwei Züge fahren auf derselben Strecke "+d+" km voneinander entfernt und direkt aufeinander zu. Zug A fährt "+v1+" km/h, Zug B "+v2+" km/h. Nach wie vielen Stunden treffen sie sich — und an welchem Ort, gemessen ab dem Startpunkt von Zug A?",hint:"Aufeinander zu → die Lücke schliesst sich mit v₁ + v₂ pro Stunde. Danach den Ort mit s = v₁·t berechnen.",sol:steps(["<b>Relative Geschwindigkeit:</b> v₁ + v₂ = "+v1+" + "+v2+" = "+(v1+v2)+" km/h","<b>Zeit bis zum Treffpunkt:</b> t = d/(v₁+v₂) = "+d+"/"+(v1+v2)+" = "+P(t,2)+" h","<b>Ort ab Startpunkt A:</b> s = v₁·t = "+v1+" · "+F(t,2)+" = "+P(ort,1)+" km"])};}},
+    {level:"schwer",gen:function(){var vA=ri(80,120),diff=pick([10,20,30,40]),t=pick([0.5,1,1.5,2,2.5,3]),dB=diff*t,vB=vA-diff,ort=vA*t;return{r:[["Zeit",t,"h"],["Ort",ort,"km"]],q:"Zug B startet bei Kilometer "+dB+" mit "+vB+" km/h in dieselbe Richtung wie Zug A, der bei Kilometer 0 mit "+vA+" km/h startet. Nach wie vielen Stunden holt Zug A Zug B ein — und bei welchem Kilometer?",hint:"Der Vorsprung von B ist "+dB+" km. A holt pro Stunde (v_A − v_B) km auf.",sol:steps(["<b>Aufholgeschwindigkeit:</b> v_A − v_B = "+vA+" − "+vB+" = "+diff+" km/h","<b>Zeit:</b> t = Vorsprung / Aufholgeschwindigkeit = "+dB+"/"+diff+" = "+P(t,2)+" h","<b>Ort:</b> s = v_A·t = "+vA+"·"+F(t,2)+" = "+P(ort,1)+" km","<b>Kontrolle mit Zug B:</b> s = "+dB+" + v_B·t = "+dB+" + "+vB+"·"+F(t,2)+" = "+F(dB+vB*t,1)+" km ✓"])};}}
   ]},
 
 { id:"p24", title:"2.4 — Momentane und mittlere Geschwindigkeit",
@@ -981,20 +1033,20 @@ window.__PHYSIK_GOALS = { physik: [
     '<p><b>Einheiten:</b> 1 m/s = 3.6 km/h — diese Umrechnung brauchst du laufend.</p>'+
     '<p><b>Vorsicht:</b> Die mittlere Geschwindigkeit ist NICHT einfach der Durchschnitt der Geschwindigkeiten — ausser die Zeiten (nicht die Strecken!) sind gleich lang.</p>',
   tasks:[
-    {level:"leicht",gen:function(){var vk=pick([36,54,72,90,108,120]);return{q:"Wandle "+vk+" km/h in m/s um (1 m/s = 3.6 km/h).",hint:"km/h ÷ 3.6 = m/s.",sol:steps(["<b>Umrechnung:</b> 1 m/s = 3.6 km/h","v = "+vk+" km/h ÷ 3.6","v = "+P(vk/3.6,2)+" m/s"])};}},
-    {level:"mittel",gen:function(){var t1=pick([10,20,30]),v1=ri(2,6),t2=pick([10,20,30]),v2=ri(7,12),s=v1*t1+v2*t2,tt=t1+t2,vm=s/tt;return{q:"Ein Läufer läuft die ersten "+t1+" s mit "+v1+" m/s, dann "+t2+" s mit "+v2+" m/s. Wie gross ist seine mittlere Geschwindigkeit über die ganze Zeit?",hint:"Mittlere Geschwindigkeit = Gesamtstrecke / Gesamtzeit — erst beide Strecken berechnen!",sol:steps(["<b>Strecken:</b> s₁ = "+v1+"·"+t1+" = "+(v1*t1)+" m und s₂ = "+v2+"·"+t2+" = "+(v2*t2)+" m","<b>Gesamt:</b> s = "+s+" m, t = "+tt+" s","<b>Mittel:</b> v_m = s/t = "+s+"/"+tt+" = "+P(vm,2)+" m/s"])};}}
+    {level:"leicht",gen:function(){var vk=pick([36,54,72,90,108,120]);return{r:[["Geschwindigkeit",vk/3.6,"m/s"]],q:"Wandle "+vk+" km/h in m/s um (1 m/s = 3.6 km/h).",hint:"km/h ÷ 3.6 = m/s.",sol:steps(["<b>Umrechnung:</b> 1 m/s = 3.6 km/h","v = "+vk+" km/h ÷ 3.6","v = "+P(vk/3.6,2)+" m/s"])};}},
+    {level:"mittel",gen:function(){var t1=pick([10,20,30]),v1=ri(2,6),t2=pick([10,20,30]),v2=ri(7,12),s=v1*t1+v2*t2,tt=t1+t2,vm=s/tt;return{r:[["Mittlere Geschwindigkeit",vm,"m/s"]],q:"Ein Läufer läuft die ersten "+t1+" s mit "+v1+" m/s, dann "+t2+" s mit "+v2+" m/s. Wie gross ist seine mittlere Geschwindigkeit über die ganze Zeit?",hint:"Mittlere Geschwindigkeit = Gesamtstrecke / Gesamtzeit — erst beide Strecken berechnen!",sol:steps(["<b>Strecken:</b> s₁ = "+v1+"·"+t1+" = "+(v1*t1)+" m und s₂ = "+v2+"·"+t2+" = "+(v2*t2)+" m","<b>Gesamt:</b> s = "+s+" m, t = "+tt+" s","<b>Mittel:</b> v_m = s/t = "+s+"/"+tt+" = "+P(vm,2)+" m/s"])};}}
   ]},
 
 { id:"p3a", title:"3 — Beschleunigung: Definition und Einheit",
   explanation:'<p>Unter der <b>Beschleunigung</b> versteht man die Änderungsrate der Geschwindigkeit: Sie gibt an, <b>um wie viel m/s sich die Geschwindigkeit pro Sekunde ändert</b>.</p>'+
     '<p style="text-align:center;font-size:1.2rem"><b>a = Δv/Δt</b> &nbsp; mit der Einheit <b>m/s²</b></p>'+
     '<p><b>Beispiel aus dem Skript:</b> Ein Tesla braucht 2.1 s, um aus dem Stand auf 100 km/h zu kommen. 100 km/h ≈ 27.8 m/s → a ≈ 27.8/2.1 ≈ 13.2 m/s². Die Geschwindigkeit nimmt also pro Sekunde um rund 13 m/s zu.</p>'+
-    '<p><b>Achtung:</b> m/s² heisst «Meter pro Sekunde <b>hoch zwei</b>» — nicht «Meter pro Quadratsekunde» lesen, sondern: (m/s) pro s.</p>'+
+    '<p><b>Achtung:</b> m/s² liest man «Meter pro Sekunde im Quadrat». Gemeint ist: <b>(m/s) pro s</b>, also wie viele m/s pro Sekunde dazukommen.</p>'+
     '<p><b>Negatives Vorzeichen:</b> Nimmt die Geschwindigkeit ab (Bremsen), ist a negativ — man spricht dann von der <b>Bremsverzögerung</b>.</p>'+
     '<p>Und: Ein schnelles Auto mit <b>konstanter</b> Geschwindigkeit hat die Beschleunigung <b>null</b> — beschleunigt ist nicht schnell!</p>',
   tasks:[
     {level:"leicht",q:"Welche Aussage zur Beschleunigung ist korrekt?\nA: Die Beschleunigung ist die Strecke, die in einer bestimmten Zeit zurückgelegt wird.\nB: Die Beschleunigung ist die Änderung der Geschwindigkeit in einer gewissen Zeit.\nC: Die Beschleunigung ist die Zeit, die für eine Geschwindigkeitsänderung nötig ist.\nD: Die Beschleunigung ist proportional zur Geschwindigkeit.",hint:"Denk an die Definition: Änderungsrate der Geschwindigkeit.",solution:"<p><b>B ist korrekt.</b> Die Beschleunigung gibt an, um wie viel sich die Geschwindigkeit pro Sekunde ändert (Einheit m/s²).</p><p>A beschreibt den Weg, C die Zeit — und D ist falsch: Ein sehr schnelles Auto kann konstant schnell fahren, dann ist a = 0.</p>"},
-    {level:"mittel",gen:function(){var v100=pick([100,120,200]),t=pick([2,2.5,3,5,8,10]),v=v100/3.6,a=v/t;return{q:"Ein Auto beschleunigt aus dem Stand auf "+v100+" km/h — in "+t+" s. Wie gross ist seine (mittlere) Beschleunigung in m/s²?",hint:"Erst km/h → m/s (÷3.6), dann a = Δv/Δt.",sol:steps(["<b>Umrechnen:</b> "+v100+" km/h ÷ 3.6 = "+F(v,2)+" m/s","<b>Formel:</b> a = Δv/Δt = (v − v₀)/Δt","<b>Einsetzen:</b> a = "+F(v,2)+" / "+t+" = "+P(a,2)+" m/s²"])};}}
+    {level:"mittel",gen:function(){var v100=pick([100,120,200]),t=pick([2,2.5,3,5,8,10]),v=v100/3.6,a=v/t;return{r:[["Beschleunigung",a,"m/s²"]],q:"Ein Auto beschleunigt aus dem Stand auf "+v100+" km/h — in "+t+" s. Wie gross ist seine (mittlere) Beschleunigung in m/s²?",hint:"Erst km/h → m/s (÷3.6), dann a = Δv/Δt.",sol:steps(["<b>Umrechnen:</b> "+v100+" km/h ÷ 3.6 = "+F(v,2)+" m/s","<b>Formel:</b> a = Δv/Δt = (v − v₀)/Δt","<b>Einsetzen:</b> a = "+F(v,2)+" / "+t+" = "+P(a,2)+" m/s²"])};}}
   ]},
 
 { id:"p3b", title:"3 — Beschleunigung aus dem t-v-Diagramm ablesen",
@@ -1003,7 +1055,7 @@ window.__PHYSIK_GOALS = { physik: [
     '<p><b>Zusatz:</b> Die <b>Fläche unter dem Graphen</b> entspricht der zurückgelegten Strecke — das brauchst du gleich bei den Bewegungsgleichungen.</p>'+
     '<p><b>Beispiel aus dem Skript:</b> Velofahrerin A startet aus dem Stillstand mit 2 m/s² — ihre Gerade steigt von 0 an. Velofahrer B startet bei 5 m/s und bremst mit 1 m/s² — seine Gerade fällt.</p>',
   tasks:[
-    {level:"mittel",gen:function(){var up=Math.random()<0.6,v1=ri(5,25),dv=ri(2,15),dt=ri(2,10),v2=up?v1+dv:v1-dv,a=(v2-v1)/dt;return{q:"In einem t-v-Diagramm ändert sich die Geschwindigkeit eines Objekts in "+dt+" s von "+v1+" m/s auf "+v2+" m/s. a) Wie gross ist die Beschleunigung? b) Beschleunigt das Objekt oder bremst es?",hint:"Die Beschleunigung ist die Steigung: a = Δv/Δt. Negativ heisst Bremsen.",sol:steps(["<b>Formel:</b> a = Δv/Δt = (v₂ − v₁)/Δt","<b>Einsetzen:</b> a = ("+v2+" − "+v1+") / "+dt+" = "+(v2-v1)+" / "+dt,"<b>Resultat:</b> a = "+P(a,2)+" m/s²",a<0?"<b>Interpretation:</b> a ist negativ → das Objekt <b>bremst</b> (fallende Gerade).":"<b>Interpretation:</b> a ist positiv → das Objekt <b>beschleunigt</b> (steigende Gerade)."])};}}
+    {level:"mittel",gen:function(){var up=Math.random()<0.6,v1=ri(5,25),dv=ri(2,15),dt=ri(2,10);if(!up)dv=Math.min(dv,v1);var v2=up?v1+dv:v1-dv,a=(v2-v1)/dt;return{r:[["Beschleunigung",a,"m/s²",1]],q:"In einem t-v-Diagramm ändert sich die Geschwindigkeit eines Objekts in "+dt+" s von "+v1+" m/s auf "+v2+" m/s. a) Wie gross ist die Beschleunigung? b) Beschleunigt das Objekt oder bremst es?",hint:"Die Beschleunigung ist die Steigung: a = Δv/Δt. Negativ heisst Bremsen.",sol:steps(["<b>Formel:</b> a = Δv/Δt = (v₂ − v₁)/Δt","<b>Einsetzen:</b> a = ("+v2+" − "+v1+") / "+dt+" = "+(v2-v1)+" / "+dt,"<b>Resultat:</b> a = "+P(a,2)+" m/s²",a<0?"<b>Interpretation:</b> a ist negativ → das Objekt <b>bremst</b> (fallende Gerade).":"<b>Interpretation:</b> a ist positiv → das Objekt <b>beschleunigt</b> (steigende Gerade)."])};}}
   ]},
 
 { id:"p3c", title:"3 — Beschleunigungsaufgaben berechnen und umkehren",
@@ -1012,9 +1064,9 @@ window.__PHYSIK_GOALS = { physik: [
     '<p><b>Beispiele aus dem Skript:</b> Ein Körper startet mit 2 m/s und beschleunigt mit 6 m/s² → nach 10 s: v = 2 + 6·10 = 62 m/s. Ein Körper startet mit −8 m/s und hat nach 10 s die Geschwindigkeit 52 m/s → a = (52−(−8))/10 = 6 m/s².</p>'+
     '<p><b>Schema beibehalten:</b> Formel aufschreiben → umlösen → einsetzen → Einheiten kontrollieren. An der Prüfung zählt der ersichtliche Lösungsweg!</p>',
   tasks:[
-    {level:"leicht",gen:function(){var v0=ri(0,15),a=ri(1,9),t=ri(3,12),v=v0+a*t;return{q:"Ein Körper startet mit "+v0+" m/s und beschleunigt mit "+a+" m/s². Wie schnell ist er nach "+t+" s?",hint:"v(t) = v₀ + a·Δt",sol:steps(["<b>Formel:</b> v = v₀ + a·Δt","<b>Einsetzen:</b> v = "+v0+" + "+a+" · "+t,"<b>Resultat:</b> v = "+P(v,0)+" m/s"])};}},
-    {level:"mittel",gen:function(){var v0=ri(0,10),t=ri(3,12),a=ri(1,8),v=v0+a*t;return{q:"Ein Körper startet mit "+v0+" m/s und hat nach "+t+" s eine Geschwindigkeit von "+v+" m/s. Wie gross ist seine Beschleunigung?",hint:"a = Δv/Δt",sol:steps(["<b>Formel:</b> a = (v − v₀)/Δt","<b>Einsetzen:</b> a = ("+v+" − "+v0+") / "+t,"<b>Resultat:</b> a = "+P(a,0)+" m/s²"])};}},
-    {level:"schwer",gen:function(){var v0=ri(0,10),a=ri(1,8),t=ri(3,12),tv=v0+a*t;return{q:"Ein Körper startet mit "+v0+" m/s und beschleunigt mit "+a+" m/s². Nach wie vielen Sekunden erreicht er "+tv+" m/s?",hint:"Δt = (v − v₀)/a",sol:steps(["<b>Formel:</b> v = v₀ + a·Δt, nach Δt aufgelöst: Δt = (v − v₀)/a","<b>Einsetzen:</b> Δt = ("+tv+" − "+v0+") / "+a,"<b>Resultat:</b> Δt = "+P(t,0)+" s"])};}}
+    {level:"leicht",gen:function(){var v0=ri(0,15),a=ri(1,9),t=ri(3,12),v=v0+a*t;return{r:[["Geschwindigkeit",v,"m/s"]],q:"Ein Körper startet mit "+v0+" m/s und beschleunigt mit "+a+" m/s². Wie schnell ist er nach "+t+" s?",hint:"v(t) = v₀ + a·Δt",sol:steps(["<b>Formel:</b> v = v₀ + a·Δt","<b>Einsetzen:</b> v = "+v0+" + "+a+" · "+t,"<b>Resultat:</b> v = "+P(v,0)+" m/s"])};}},
+    {level:"mittel",gen:function(){var v0=ri(0,10),t=ri(3,12),a=ri(1,8),v=v0+a*t;return{r:[["Beschleunigung",a,"m/s²"]],q:"Ein Körper startet mit "+v0+" m/s und hat nach "+t+" s eine Geschwindigkeit von "+v+" m/s. Wie gross ist seine Beschleunigung?",hint:"a = Δv/Δt",sol:steps(["<b>Formel:</b> a = (v − v₀)/Δt","<b>Einsetzen:</b> a = ("+v+" − "+v0+") / "+t,"<b>Resultat:</b> a = "+P(a,0)+" m/s²"])};}},
+    {level:"schwer",gen:function(){var v0=ri(0,10),a=ri(1,8),t=ri(3,12),tv=v0+a*t;return{r:[["Zeit",t,"s"]],q:"Ein Körper startet mit "+v0+" m/s und beschleunigt mit "+a+" m/s². Nach wie vielen Sekunden erreicht er "+tv+" m/s?",hint:"Δt = (v − v₀)/a",sol:steps(["<b>Formel:</b> v = v₀ + a·Δt, nach Δt aufgelöst: Δt = (v − v₀)/a","<b>Einsetzen:</b> Δt = ("+tv+" − "+v0+") / "+a,"<b>Resultat:</b> Δt = "+P(t,0)+" s"])};}}
   ]},
 
 { id:"p4a", title:"4 — Idee der Herleitung der Bewegungsgleichung",
@@ -1024,7 +1076,7 @@ window.__PHYSIK_GOALS = { physik: [
     '<p>Zusammen: <b>s = v₀·t + ½·a·t²</b> — das ist die beschleunigte Bewegungsgleichung, hergeleitet rein aus dem Diagramm.</p>'+
     '<p><b>Beispiel aus dem Skript (Hochgeschwindigkeitszug):</b> Start mit 10 m/s, Beschleunigung 0.5 m/s² bis 30 m/s: Zeit t = 20/0.5 = 40 s. Fläche: Rechteck 10·40 = 400 m plus Dreieck ½·20·40 = 400 m → <b>800 m</b>.</p>',
   tasks:[
-    {level:"mittel",gen:function(){var v0=pick([10,15,20]),a=pick([0.5,1,1.5,2]),dv=pick([10,15,20,30]),vmax=v0+dv,t=dv/a,s=(v0+vmax)/2*t;return{q:"Ein Zug verlässt das Gleisfeld mit "+v0+" m/s und beschleunigt mit "+F(a,1)+" m/s² bis auf "+vmax+" m/s. Welche Strecke legt er während der Beschleunigung zurück? (Tipp: Fläche unter dem t-v-Diagramm)",hint:"Fläche = Rechteck (v₀·t) + Dreieck (½·Δv·t). Oder kurz: mittlere Geschwindigkeit · Zeit.",sol:steps(["<b>Zeit:</b> t = Δv/a = "+dv+"/"+F(a,1)+" = "+F(t,1)+" s","<b>Rechteck:</b> "+v0+" · "+F(t,1)+" = "+F(v0*t,1)+" m &nbsp;|&nbsp; <b>Dreieck:</b> ½ · "+dv+" · "+F(t,1)+" = "+F(0.5*dv*t,1)+" m","<b>Total:</b> s = "+F(v0*t,1)+" + "+F(0.5*dv*t,1)+" = "+P(s,1)+" m","<b>Kontrolle:</b> s = (v₀+v_max)/2 · t = "+F((v0+vmax)/2,2)+" · "+F(t,1)+" = "+F(s,1)+" m ✓"])};}}
+    {level:"mittel",gen:function(){var v0=pick([10,15,20]),a=pick([0.5,1,1.5,2]),dv=pick([10,15,20,30]),vmax=v0+dv,t=dv/a,s=(v0+vmax)/2*t;return{r:[["Strecke",s,"m"]],q:"Ein Zug verlässt das Gleisfeld mit "+v0+" m/s und beschleunigt mit "+F(a,1)+" m/s² bis auf "+vmax+" m/s. Welche Strecke legt er während der Beschleunigung zurück? (Tipp: Fläche unter dem t-v-Diagramm)",hint:"Fläche = Rechteck (v₀·t) + Dreieck (½·Δv·t). Oder kurz: mittlere Geschwindigkeit · Zeit.",sol:steps(["<b>Zeit:</b> t = Δv/a = "+dv+"/"+F(a,1)+" = "+F(t,1)+" s","<b>Rechteck:</b> "+v0+" · "+F(t,1)+" = "+F(v0*t,1)+" m &nbsp;|&nbsp; <b>Dreieck:</b> ½ · "+dv+" · "+F(t,1)+" = "+F(0.5*dv*t,1)+" m","<b>Total:</b> s = "+F(v0*t,1)+" + "+F(0.5*dv*t,1)+" = "+P(s,1)+" m","<b>Kontrolle:</b> s = (v₀+v_max)/2 · t = "+F((v0+vmax)/2,2)+" · "+F(t,1)+" = "+F(s,1)+" m ✓"])};}}
   ]},
 
 { id:"p4b", title:"4 — Beschleunigte Bewegungsgleichung anwenden",
@@ -1032,12 +1084,12 @@ window.__PHYSIK_GOALS = { physik: [
     '<p style="text-align:center"><b>s(t) = s₀ + v₀·t + ½·a·t²</b> &nbsp;und&nbsp; <b>v(t) = v₀ + a·t</b></p>'+
     '<p><b>Die drei Terme von s(t) (Skript „Interpretation"):</b></p>'+
     steps(["<b>s₀ (Startort):</b> Hat man beim Start einen Vorsprung, wirkt er über die ganze Bewegung.","<b>v₀·t (Anfangsgeschwindigkeit):</b> Wer schon schneller startet, ist während der ganzen Bewegung im Vorteil.","<b>½·a·t² (Beschleunigung):</b> Die konstante Beschleunigung lässt den Ort quadratisch mit der Zeit wachsen."])+
-    '<p><b>Beispiel aus dem Skript (Airbus A380):</b> Rollen mit 15 m/s, a = 1.1 m/s², 52 s → v = 15 + 1.1·52 = 72.2 m/s; s = 15·52 + ½·1.1·52² ≈ 2265 m — so lang muss die Startbahn sein.</p>'+
-    '<p><b>A = 0?</b> Dann bleibt s = s₀ + v₀·t — die gleichförmige Bewegung aus 2.3.</p>',
+    '<p><b>Beispiel aus dem Skript (Airbus A380):</b> Rollen mit 15 m/s, a = 1.1 m/s², 52 s → v = 15 + 1.1·52 = 72.2 m/s; s = 15·52 + ½·1.1·52² ≈ 2267 m — so lang muss die Startbahn sein.</p>'+
+    '<p><b>a = 0?</b> Dann bleibt s = s₀ + v₀·t — die gleichförmige Bewegung aus 2.3.</p>',
   tasks:[
     {level:"leicht",q:"Erkläre in eigenen Worten, was die drei Terme in s(t) = s₀ + v₀·t + ½·a·t² bedeuten. Was passiert mit der Bewegung, wenn v₀ grösser wird? Und wenn a = 0 ist?",hint:"Denk daran, wie die Formel hergeleitet wurde: Fläche unter dem t-v-Diagramm (Rechteck + Dreieck).",solution:"<p><b>s₀ (Startort):</b> Vorsprung beim Start — wirkt über die ganze Bewegung.</p><p><b>v₀·t (Anfangsgeschwindigkeit):</b> Wer schneller startet, ist die ganze Bewegung im Vorteil; der Term wächst linear mit der Zeit.</p><p><b>½·a·t² (Beschleunigung):</b> Konstante Beschleunigung, der Ort wächst quadratisch mit der Zeit.</p><p><b>a = 0:</b> Der Beschleunigungsterm fällt weg → s(t) = s₀ + v₀·t, die gleichförmige Bewegung mit konstanter Geschwindigkeit.</p>"},
-    {level:"mittel",gen:function(){var v0=ri(0,20),a=ri(1,6),t=ri(2,12),v=v0+a*t,s=v0*t+0.5*a*t*t;return{q:"Ein Körper startet bei s₀ = 0 mit v₀ = "+v0+" m/s und beschleunigt mit "+a+" m/s². a) Wie schnell ist er nach "+t+" s? b) Welchen Ort hat er dann erreicht?",hint:"v(t) = v₀ + a·t und s(t) = v₀·t + ½·a·t²",sol:steps(["<b>Geschwindigkeit:</b> v = "+v0+" + "+a+"·"+t+" = "+P(v,0)+" m/s","<b>Ort:</b> s = "+v0+"·"+t+" + ½·"+a+"·"+t+"² = "+F(v0*t,1)+" + "+F(0.5*a*t*t,1),"s = "+P(s,1)+" m"])};}},
-    {level:"schwer",gen:function(){var v0=ri(0,15),a=ri(1,5),n=ri(3,12),tv=v0+a*n,s0=ri(20,120);return{q:"Ein Körper startet bei s₀ = "+s0+" m mit v₀ = "+v0+" m/s und beschleunigt mit "+a+" m/s². An welchem Ort befindet er sich, wenn er "+tv+" m/s schnell ist?",hint:"Erst die Zeit bis zu v berechnen (Δt = (v−v₀)/a), dann in s(t) einsetzen — den Startort s₀ nicht vergessen!",sol:steps(["<b>Zeit:</b> Δt = (v − v₀)/a = ("+tv+" − "+v0+")/"+a+" = "+P(n,0)+" s","<b>Ort:</b> s = s₀ + v₀·Δt + ½·a·Δt² = "+s0+" + "+v0+"·"+n+" + ½·"+a+"·"+n+"²","s = "+s0+" + "+F(v0*n,1)+" + "+F(0.5*a*n*n,1)+" = "+P(s0+v0*n+0.5*a*n*n,1)+" m"])};}}
+    {level:"mittel",gen:function(){var v0=ri(0,20),a=ri(1,6),t=ri(2,12),v=v0+a*t,s=v0*t+0.5*a*t*t;return{r:[["Geschwindigkeit",v,"m/s"],["Ort",s,"m"]],q:"Ein Körper startet bei s₀ = 0 mit v₀ = "+v0+" m/s und beschleunigt mit "+a+" m/s². a) Wie schnell ist er nach "+t+" s? b) Welchen Ort hat er dann erreicht?",hint:"v(t) = v₀ + a·t und s(t) = v₀·t + ½·a·t²",sol:steps(["<b>Geschwindigkeit:</b> v = "+v0+" + "+a+"·"+t+" = "+P(v,0)+" m/s","<b>Ort:</b> s = "+v0+"·"+t+" + ½·"+a+"·"+t+"² = "+F(v0*t,1)+" + "+F(0.5*a*t*t,1),"s = "+P(s,1)+" m"])};}},
+    {level:"schwer",gen:function(){var v0=ri(0,15),a=ri(1,5),n=ri(3,12),tv=v0+a*n,s0=ri(20,120);return{r:[["Ort",s0+v0*n+0.5*a*n*n,"m"]],q:"Ein Körper startet bei s₀ = "+s0+" m mit v₀ = "+v0+" m/s und beschleunigt mit "+a+" m/s². An welchem Ort befindet er sich, wenn er "+tv+" m/s schnell ist?",hint:"Erst die Zeit bis zu v berechnen (Δt = (v−v₀)/a), dann in s(t) einsetzen — den Startort s₀ nicht vergessen!",sol:steps(["<b>Zeit:</b> Δt = (v − v₀)/a = ("+tv+" − "+v0+")/"+a+" = "+P(n,0)+" s","<b>Ort:</b> s = s₀ + v₀·Δt + ½·a·Δt² = "+s0+" + "+v0+"·"+n+" + ½·"+a+"·"+n+"²","s = "+s0+" + "+F(v0*n,1)+" + "+F(0.5*a*n*n,1)+" = "+P(s0+v0*n+0.5*a*n*n,1)+" m"])};}}
   ]},
 
 { id:"p5", title:"5 — Reaktionsweg, Bremsweg und Anhalteweg",
@@ -1048,8 +1100,8 @@ window.__PHYSIK_GOALS = { physik: [
     '<p><b>Beispiel aus dem Skript:</b> v₀ = 30 m/s, Reaktionszeit 0.5 s, a = 3 m/s²: Reaktionsweg 15 m, Bremsweg 30²/(2·3) = 150 m, Anhalteweg 165 m.</p>'+
     '<p><b>Einheiten:</b> Geschwindigkeit immer zuerst in m/s umrechnen (÷3.6)!</p>',
   tasks:[
-    {level:"mittel",gen:function(){var vkmh=pick([50,60,80,100,120]),tR=pick([0.5,1]),a=pick([4,5,6,8]),v=vkmh/3.6,sR=v*tR,sB=v*v/(2*a),sA=sR+sB;return{q:"Ein Auto fährt "+vkmh+" km/h. Die Reaktionszeit beträgt "+F(tR,1)+" s, die Bremsverzögerung "+a+" m/s². Wie lang ist der Anhalteweg?",hint:"Anhalteweg = Reaktionsweg + Bremsweg. Reaktionsweg = v₀·t_R (fährt ungebremst weiter), Bremsweg = v₀²/(2a).",sol:steps(["<b>Umrechnen:</b> v₀ = "+vkmh+"/3.6 = "+F(v,2)+" m/s","<b>Reaktionsweg:</b> s_R = v₀·t_R = "+F(v,2)+"·"+F(tR,1)+" = "+F(sR,2)+" m","<b>Bremsweg:</b> s_B = v₀²/(2a) = "+F(v*v,1)+"/"+(2*a)+" = "+F(sB,2)+" m","<b>Anhalteweg:</b> s_A = "+F(sR,2)+" + "+F(sB,2)+" = "+P(sA,1)+" m"])};}},
-    {level:"schwer",gen:function(){var a=pick([4,5,6]),sB=pick([20,25,30]),v=Math.sqrt(2*a*sB);return{q:"Auf einer Bergstrasse darf der Bremsweg höchstens "+sB+" m betragen (Reaktionszeit vernachlässigbar). Bei einer Bremsverzögerung von "+a+" m/s²: Wie schnell darf man höchstens fahren — in m/s und km/h?",hint:"Löse s_B = v₀²/(2a) nach v₀ auf: v₀ = √(2·a·s_B).",sol:steps(["<b>Formel umgestellt:</b> v₀ = √(2·a·s_B)","<b>Einsetzen:</b> v₀ = √(2 · "+a+" · "+sB+") = √"+F(2*a*sB,1),"v₀ = "+P(v,2)+" m/s ≈ "+P(v*3.6,1)+" km/h"])};}}
+    {level:"mittel",gen:function(){var vkmh=pick([50,60,80,100,120]),tR=pick([0.5,1]),a=pick([4,5,6,8]),v=vkmh/3.6,sR=v*tR,sB=v*v/(2*a),sA=sR+sB;return{r:[["Anhalteweg",sA,"m"]],q:"Ein Auto fährt "+vkmh+" km/h. Die Reaktionszeit beträgt "+F(tR,1)+" s, die Bremsverzögerung "+a+" m/s². Wie lang ist der Anhalteweg?",hint:"Anhalteweg = Reaktionsweg + Bremsweg. Reaktionsweg = v₀·t_R (fährt ungebremst weiter), Bremsweg = v₀²/(2a).",sol:steps(["<b>Umrechnen:</b> v₀ = "+vkmh+"/3.6 = "+F(v,2)+" m/s","<b>Reaktionsweg:</b> s_R = v₀·t_R = "+F(v,2)+"·"+F(tR,1)+" = "+F(sR,2)+" m","<b>Bremsweg:</b> s_B = v₀²/(2a) = "+F(v*v,1)+"/"+(2*a)+" = "+F(sB,2)+" m","<b>Anhalteweg:</b> s_A = "+F(sR,2)+" + "+F(sB,2)+" = "+P(sA,1)+" m"])};}},
+    {level:"schwer",gen:function(){var a=pick([4,5,6]),sB=pick([20,25,30]),v=Math.sqrt(2*a*sB);return{r:[["Tempo",v,"m/s"],["Tempo",v*3.6,"km/h"]],q:"Auf einer Bergstrasse darf der Bremsweg höchstens "+sB+" m betragen (Reaktionszeit vernachlässigbar). Bei einer Bremsverzögerung von "+a+" m/s²: Wie schnell darf man höchstens fahren — in m/s und km/h?",hint:"Löse s_B = v₀²/(2a) nach v₀ auf: v₀ = √(2·a·s_B).",sol:steps(["<b>Formel umgestellt:</b> v₀ = √(2·a·s_B)","<b>Einsetzen:</b> v₀ = √(2 · "+a+" · "+sB+") = √"+F(2*a*sB,1),"v₀ = "+P(v,2)+" m/s ≈ "+P(v*3.6,1)+" km/h"])};}}
   ]},
 
 { id:"p6", title:"6 — Freier Fall",
@@ -1060,8 +1112,8 @@ window.__PHYSIK_GOALS = { physik: [
     steps(["<b>Fallhöhe:</b> h = ½·g·t²","<b>Fallzeit:</b> t = √(2h/g)","<b>Aufprallgeschwindigkeit:</b> v = g·t = √(2gh)"])+
     '<p><b>Beispiel (Bachtelturm):</b> Stein fällt 2.45 s → h = ½·9.81·2.45² ≈ 29 m.</p>',
   tasks:[
-    {level:"mittel",gen:function(){var t=ri(2,6),h=5*t*t,v=10*t;return{q:"Ein Stein fällt vom Turm und braucht "+t+" s bis zum Boden (Luftwiderstand vernachlässigt, g ≈ 10 m/s²). Wie hoch ist der Turm — und wie schnell ist der Stein beim Aufprall?",hint:"h = ½·g·t² und v = g·t",sol:steps(["<b>Höhe:</b> h = ½·g·t² = ½·10·"+t+"² = "+P(h,0)+" m","<b>Aufprallgeschwindigkeit:</b> v = g·t = 10·"+t+" = "+P(v,0)+" m/s ≈ "+P(v*3.6,1)+" km/h"])};}},
-    {level:"schwer",gen:function(){var h=pick([20,45,80,125]),t=Math.sqrt(h/5),v=Math.sqrt(20*h);return{q:"Ein Ziehbrunnen ist "+h+" m tief. Ein Stein fällt hinein — nach wie vielen Sekunden schlägt er auf (g ≈ 10 m/s²)? Mit welcher Geschwindigkeit?",hint:"Aus h = ½·g·t² folgt t = √(2h/g).",sol:steps(["<b>Formel umgestellt:</b> t = √(2h/g) = √(2·"+h+"/10) = √"+F(2*h/10,1),"t = "+P(t,2)+" s","<b>Geschwindigkeit:</b> v = g·t = 10·"+F(t,2)+" ≈ "+P(v,1)+" m/s (oder v = √(2gh))"])};}}
+    {level:"mittel",gen:function(){var t=ri(2,6),h=5*t*t,v=10*t;return{r:[["Höhe",h,"m"],["Geschwindigkeit",v,"m/s"]],q:"Ein Stein fällt vom Turm und braucht "+t+" s bis zum Boden (Luftwiderstand vernachlässigt, g ≈ 10 m/s²). Wie hoch ist der Turm — und wie schnell ist der Stein beim Aufprall?",hint:"h = ½·g·t² und v = g·t",sol:steps(["<b>Höhe:</b> h = ½·g·t² = ½·10·"+t+"² = "+P(h,0)+" m","<b>Aufprallgeschwindigkeit:</b> v = g·t = 10·"+t+" = "+P(v,0)+" m/s ≈ "+P(v*3.6,1)+" km/h"])};}},
+    {level:"schwer",gen:function(){var h=pick([20,45,80,125]),t=Math.sqrt(h/5),v=Math.sqrt(20*h);return{r:[["Zeit",t,"s"],["Geschwindigkeit",v,"m/s"]],q:"Ein Ziehbrunnen ist "+h+" m tief. Ein Stein fällt hinein — nach wie vielen Sekunden schlägt er auf (g ≈ 10 m/s²)? Mit welcher Geschwindigkeit?",hint:"Aus h = ½·g·t² folgt t = √(2h/g).",sol:steps(["<b>Formel umgestellt:</b> t = √(2h/g) = √(2·"+h+"/10) = √"+F(2*h/10,1),"t = "+P(t,2)+" s","<b>Geschwindigkeit:</b> v = g·t = 10·"+F(t,2)+" ≈ "+P(v,1)+" m/s (oder v = √(2gh))"])};}}
   ]},
 
 { id:"p7", title:"7 — Vertikale Wurfbewegung",
@@ -1071,8 +1123,8 @@ window.__PHYSIK_GOALS = { physik: [
     steps(["<b>Geschwindigkeit:</b> v(t) = v₀ − g·t","<b>Höchster Punkt:</b> dort ist v = 0 → t_h = v₀/g","<b>Maximale Höhe:</b> h_max = v₀²/(2g)","<b>Hinunterfallen:</b> ab dem höchsten Punkt ein normaler freier Fall."])+
     '<p><b>Beispiel aus dem Skript (Jet d\'eau, Genf):</b> 140 m hoher Wasserstrahl → erst die Fallzeit für 140 m rechnen (t = √(2·140/10) ≈ 5.3 s), die ganze Flugzeit ist doppelt so lang (≈ 10.6 s), und v₀ = g·t_h ≈ 53 m/s.</p>',
   tasks:[
-    {level:"mittel",gen:function(){var v0=pick([20,30,40]),th=v0/10,hm=v0*v0/20,t=ri(1,th-1),v=v0-10*t;return{q:"Ein Ball wird senkrecht nach oben geworfen, mit v₀ = "+v0+" m/s (g ≈ 10 m/s²). a) Nach wie vielen Sekunden erreicht er den höchsten Punkt? b) Wie hoch fliegt er? c) Wie gross ist seine Geschwindigkeit nach "+t+" s?",hint:"Nach oben wird der Ball pro Sekunde um 10 m/s langsamer: v = v₀ − g·t. Oben ist v = 0. h_max = v₀²/(2g).",sol:steps(["<b>Höchster Punkt:</b> v = 0 → t_h = v₀/g = "+v0+"/10 = "+P(th,1)+" s","<b>Maximale Höhe:</b> h_max = v₀²/(2g) = "+(v0*v0)+"/20 = "+P(hm,1)+" m","<b>Geschwindigkeit nach "+t+" s:</b> v = "+v0+" − 10·"+t+" = "+P(v,0)+" m/s (positiv = immer noch aufwärts)"])};}},
-    {level:"schwer",gen:function(){var h=pick([20,45,80,125]),t=Math.sqrt(h/5),v=Math.sqrt(20*h);return{q:"Ein Wasserspiel spritzt Wasser "+h+" m hoch. a) Wie lange dauert der Flug eines Tropfens von der Düse bis zurück? b) Mit welcher Geschwindigkeit verlässt das Wasser die Düse? (g ≈ 10 m/s²)",hint:"Rechne zuerst nur die zweite Hälfte (freier Fall von der Höhe h) — die Flugzeit insgesamt ist doppelt so lang.",sol:steps(["<b>Fallzeit (halbe Flugbahn):</b> t_h = √(2h/g) = √(2·"+h+"/10) = "+F(t,2)+" s","<b>Gesamte Flugzeit:</b> t = 2·t_h = "+P(2*t,2)+" s","<b>Anfangsgeschwindigkeit:</b> v₀ = g·t_h = 10·"+F(t,2)+" ≈ "+P(v,1)+" m/s"])};}}
+    {level:"mittel",gen:function(){var v0=pick([20,30,40]),th=v0/10,hm=v0*v0/20,t=ri(1,th-1),v=v0-10*t;return{r:[["a) Zeit",th,"s"],["b) Höhe",hm,"m"],["c) Geschwindigkeit",v,"m/s"]],q:"Ein Ball wird senkrecht nach oben geworfen, mit v₀ = "+v0+" m/s (g ≈ 10 m/s²). a) Nach wie vielen Sekunden erreicht er den höchsten Punkt? b) Wie hoch fliegt er? c) Wie gross ist seine Geschwindigkeit nach "+t+" s?",hint:"Nach oben wird der Ball pro Sekunde um 10 m/s langsamer: v = v₀ − g·t. Oben ist v = 0. h_max = v₀²/(2g).",sol:steps(["<b>Höchster Punkt:</b> v = 0 → t_h = v₀/g = "+v0+"/10 = "+P(th,1)+" s","<b>Maximale Höhe:</b> h_max = v₀²/(2g) = "+(v0*v0)+"/20 = "+P(hm,1)+" m","<b>Geschwindigkeit nach "+t+" s:</b> v = "+v0+" − 10·"+t+" = "+P(v,0)+" m/s (positiv = immer noch aufwärts)"])};}},
+    {level:"schwer",gen:function(){var h=pick([20,45,80,125]),t=Math.sqrt(h/5),v=Math.sqrt(20*h);return{r:[["a) Flugzeit",2*t,"s"],["b) Geschwindigkeit",v,"m/s"]],q:"Ein Wasserspiel spritzt Wasser "+h+" m hoch. a) Wie lange dauert der Flug eines Tropfens von der Düse bis zurück? b) Mit welcher Geschwindigkeit verlässt das Wasser die Düse? (g ≈ 10 m/s²)",hint:"Rechne zuerst nur die zweite Hälfte (freier Fall von der Höhe h) — die Flugzeit insgesamt ist doppelt so lang.",sol:steps(["<b>Fallzeit (halbe Flugbahn):</b> t_h = √(2h/g) = √(2·"+h+"/10) = "+F(t,2)+" s","<b>Gesamte Flugzeit:</b> t = 2·t_h = "+P(2*t,2)+" s","<b>Anfangsgeschwindigkeit:</b> v₀ = g·t_h = 10·"+F(t,2)+" ≈ "+P(v,1)+" m/s"])};}}
   ]},
 
 { id:"p8", title:"8 — Horizontaler Wurf",
@@ -1080,11 +1132,11 @@ window.__PHYSIK_GOALS = { physik: [
   explanation:'<p>Beim horizontalen Wurf (Aufschlag im Volleyball, Wasserstrahl, Stein von der Plattform) wirken <b>zwei unabhängige Teilbewegungen</b> gleichzeitig:</p>'+
     steps(["<b>Horizontal:</b> konstante Geschwindigkeit v_x (keine Kraft in horizontaler Richtung) → x = v_x·t","<b>Vertikal:</b> freier Fall mit g → h = ½·g·t²"])+
     '<p>Die beiden Bewegungen beeinflussen sich nicht — man rechnet sie getrennt und verbindet sie über die <b>gemeinsame Zeit t</b>.</p>'+
-    '<p><b>Der Trick:</b> Die Fallzeit hängt <b>nur von der Höhe</b> ab: t = √(2h/g). Damit duftet der Stein gleich lange, egal wie schnell du ihn horizontal wirfst. Erst danach kommt die Weite: x = v_x·t.</p>'+
-    '<p><b>Beispiel aus dem Skript (Volleyball):</b> Ball aus 3 m Höhe: Fallzeit t = √(2·3/9.81) ≈ 0.77 s; damit er 9 m weit fliegt: v_x = 9/0.77 ≈ 11.7 m/s.</p>',
+    '<p><b>Der Trick:</b> Die Fallzeit hängt <b>nur von der Höhe</b> ab: t = √(2h/g). Der Stein ist also gleich lange in der Luft, egal wie schnell du ihn horizontal wirfst. Erst danach kommt die Weite: x = v_x·t.</p>'+
+    '<p><b>Beispiel aus dem Skript (Volleyball):</b> Ball aus 3 m Höhe: Fallzeit t = √(2·3/9.81) ≈ 0.78 s; damit er 9 m weit fliegt: v_x = 9/0.78 ≈ 11.5 m/s.</p>',
   tasks:[
-    {level:"mittel",gen:function(){var h=pick([3,5,20,30,45]),vx=ri(10,25),t=Math.sqrt(2*h/10),x=vx*t;return{q:"Von einer "+h+" m hohen Plattform wirfst du einen Stein horizontal mit "+vx+" m/s weg (g ≈ 10 m/s²). a) Wie lange ist der Stein in der Luft? b) Wie weit vom Fusse der Plattform entfernt schlägt er ein?",hint:"Zerlege in zwei Bewegungen: horizontal konstant, vertikal freier Fall. Die Fallzeit hängt NUR von der Höhe ab.",sol:steps(["<b>Vertikal (freier Fall):</b> h = ½·g·t² → t = √(2h/g) = √(2·"+h+"/10) = "+P(t,2)+" s","<b>Horizontal (konstant):</b> x = v_x·t = "+vx+"·"+F(t,2)+" = "+P(x,1)+" m"])};}},
-    {level:"schwer",gen:function(){var h=pick([3,5,20,30]),d=pick([9,15,20,25,30]),t=Math.sqrt(2*h/10),vx=d/t;return{q:"Bei einem Volleyballaufschlag wird der Ball aus "+h+" m Höhe horizontal gespielt und soll "+d+" m weit fliegen. Mit welcher horizontalen Geschwindigkeit muss man spielen? (g ≈ 10 m/s²)",hint:"Zuerst die Fallzeit aus der Höhe bestimmen, dann v_x = x/t.",sol:steps(["<b>Fallzeit:</b> t = √(2h/g) = √(2·"+h+"/10) = "+P(t,2)+" s","<b>Horizontale Geschwindigkeit:</b> v_x = x/t = "+d+"/"+F(t,2)+" = "+P(vx,2)+" m/s ≈ "+P(vx*3.6,1)+" km/h"])};}}
+    {level:"mittel",gen:function(){var h=pick([3,5,20,30,45]),vx=ri(10,25),t=Math.sqrt(2*h/10),x=vx*t;return{r:[["a) Zeit",t,"s"],["b) Weite",x,"m"]],q:"Von einer "+h+" m hohen Plattform wirfst du einen Stein horizontal mit "+vx+" m/s weg (g ≈ 10 m/s²). a) Wie lange ist der Stein in der Luft? b) Wie weit vom Fusse der Plattform entfernt schlägt er ein?",hint:"Zerlege in zwei Bewegungen: horizontal konstant, vertikal freier Fall. Die Fallzeit hängt NUR von der Höhe ab.",sol:steps(["<b>Vertikal (freier Fall):</b> h = ½·g·t² → t = √(2h/g) = √(2·"+h+"/10) = "+P(t,2)+" s","<b>Horizontal (konstant):</b> x = v_x·t = "+vx+"·"+F(t,2)+" = "+P(x,1)+" m"])};}},
+    {level:"schwer",gen:function(){var h=pick([2.5,2.8,3,3.2]),d=pick([9,12,14,16,18]),t=Math.sqrt(2*h/10),vx=d/t;return{r:[["Geschwindigkeit",vx,"m/s"]],q:"Bei einem Volleyballaufschlag wird der Ball aus "+F(h,1)+" m Höhe horizontal gespielt und soll "+d+" m weit fliegen. Mit welcher horizontalen Geschwindigkeit muss man spielen? (g ≈ 10 m/s²)",hint:"Zuerst die Fallzeit aus der Höhe bestimmen, dann v_x = x/t.",sol:steps(["<b>Fallzeit:</b> t = √(2h/g) = √(2·"+F(h,1)+"/10) = "+P(t,2)+" s","<b>Horizontale Geschwindigkeit:</b> v_x = x/t = "+d+"/"+F(t,2)+" = "+P(vx,2)+" m/s ≈ "+P(vx*3.6,1)+" km/h"])};}}
   ]},
 
 { id:"pd1", title:"D1 — Masse und Trägheit (Trägheitsgesetz)",
@@ -1095,7 +1147,7 @@ window.__PHYSIK_GOALS = { physik: [
     '<p><b>Alltagsbeispiele aus dem Skript:</b> Kopfstütze (Auffahrunfall: Kopf bleibt zurück), Tischtuch ruckartig ziehen, vollgebremster Lastwagen ohne Sicherheitsgurte.</p>',
   tasks:[
     {level:"leicht",q:"Am gedeckten Tisch ziehst du das Tischtuch sehr ruckartig weg — die Teller bleiben liegen. Erkläre mit dem Trägheitsgesetz, warum das funktioniert.",hint:"Was gilt für einen Körper in Ruhe, wenn keine (nennenswerte) Kraft an ihm wirkt?",solution:"<p>Die Teller sind in Ruhe und wollen es bleiben (<b>Trägheit</b>). Zieht man das Tuch <b>ruckartig</b>, wirkt die Reibungskraft nur während eines sehr kurzen Augenblicks — zu kurz, um die Teller merklich zu beschleunigen. Sie bleiben praktisch an ihrem Ort.</p><p><b>Trägheitsgesetz:</b> «Jeder Gegenstand bleibt in seinem Zustand der Ruhe oder der gleichförmigen geradlinigen Bewegung, wenn er nicht durch Kräfte gezwungen wird, seinen Zustand zu ändern.»</p>"},
-    {level:"mittel",gen:function(){var m1=pick([2,4,5]),a1=pick([1,2,3]),m2=2*m1,Fa=m1*a1,a2=Fa/m2;return{q:"Mit der Kraft F = "+Fa+" N beschleunigst du einen Wagen der Trägheit (Masse) "+m1+" kg mit "+a1+" m/s². Mit derselben Kraft: Welche Beschleunigung erreicht ein Wagen mit "+m2+" kg?",hint:"Masse ist Trägheit in Zahlen: doppelt so träge → halb so grosse Beschleunigung bei gleicher Kraft.",sol:steps(["<b>Kraft:</b> F = m₁·a₁ = "+m1+"·"+a1+" = "+Fa+" N","<b>Doppelte Masse:</b> a₂ = F/m₂ = "+Fa+"/"+m2,"a₂ = "+P(a2,1)+" m/s² — halb so gross ✓"])};}}
+    {level:"mittel",gen:function(){var m1=pick([2,4,5]),a1=pick([1,2,3]),m2=2*m1,Fa=m1*a1,a2=Fa/m2;return{r:[["Beschleunigung",a2,"m/s²"]],q:"Mit der Kraft F = "+Fa+" N beschleunigst du einen Wagen der Trägheit (Masse) "+m1+" kg mit "+a1+" m/s². Mit derselben Kraft: Welche Beschleunigung erreicht ein Wagen mit "+m2+" kg?",hint:"Masse ist Trägheit in Zahlen: doppelt so träge → halb so grosse Beschleunigung bei gleicher Kraft.",sol:steps(["<b>Kraft:</b> F = m₁·a₁ = "+m1+"·"+a1+" = "+Fa+" N","<b>Doppelte Masse:</b> a₂ = F/m₂ = "+Fa+"/"+m2,"a₂ = "+P(a2,1)+" m/s² — halb so gross ✓"])};}}
   ]},
 
 { id:"pd2", title:"D2 — Kraft und Beschleunigung (F = m·a)",
@@ -1105,8 +1157,8 @@ window.__PHYSIK_GOALS = { physik: [
     '<p><b>Beispiel aus dem Skript:</b> Hans beschleunigt seinen 50-kg-Wagen mit 3 m/s² → er übt F = 50·3 = 150 N aus. Lisa (90 kg, 1.6 m/s²) übt 144 N aus — also etwas weniger als Hans.</p>'+
     '<p><b>Wichtig:</b> F ist die <b>resultierende</b> Kraft (siehe D4) — alle wirkenden Kräfte müssen zuerst zusammengezählt werden.</p>',
   tasks:[
-    {level:"leicht",gen:function(){var m=pick([2,4,5,10,25,50,75]),a=pick([2,3,4,6]),Fa=m*a;return{q:"Welche Kraft ist nötig, um einen Körper von "+m+" kg mit "+a+" m/s² zu beschleunigen?",hint:"2. Newton-Gesetz: F = m·a",sol:steps(["<b>Formel:</b> F = m·a","<b>Einsetzen:</b> F = "+m+" kg · "+a+" m/s²","F = "+P(Fa,0)+" N (1 N = 1 kg·m/s²)"])};}},
-    {level:"mittel",gen:function(){var m=pick([2,4,5,10,25]),a=pick([2,3,4,6]),Fa=m*a;return{q:"Eine Kraft von "+Fa+" N wirkt auf einen Körper von "+m+" kg. Welche Beschleunigung ergibt das?",hint:"a = F/m",sol:steps(["<b>Formel:</b> a = F/m","<b>Einsetzen:</b> a = "+Fa+" N / "+m+" kg","a = "+P(a,1)+" m/s²"])};}}
+    {level:"leicht",gen:function(){var m=pick([2,4,5,10,25,50,75]),a=pick([2,3,4,6]),Fa=m*a;return{r:[["Kraft",Fa,"N"]],q:"Welche Kraft ist nötig, um einen Körper von "+m+" kg mit "+a+" m/s² zu beschleunigen?",hint:"2. Newton-Gesetz: F = m·a",sol:steps(["<b>Formel:</b> F = m·a","<b>Einsetzen:</b> F = "+m+" kg · "+a+" m/s²","F = "+P(Fa,0)+" N (1 N = 1 kg·m/s²)"])};}},
+    {level:"mittel",gen:function(){var m=pick([2,4,5,10,25]),a=pick([2,3,4,6]),Fa=m*a;return{r:[["Beschleunigung",a,"m/s²"]],q:"Eine Kraft von "+Fa+" N wirkt auf einen Körper von "+m+" kg. Welche Beschleunigung ergibt das?",hint:"a = F/m",sol:steps(["<b>Formel:</b> a = F/m","<b>Einsetzen:</b> a = "+Fa+" N / "+m+" kg","a = "+P(a,1)+" m/s²"])};}}
   ]},
 
 { id:"pd3", title:"D3 — Mehrere Massen (Systeme berechnen)",
@@ -1115,7 +1167,7 @@ window.__PHYSIK_GOALS = { physik: [
     '<p><b>Merksatz aus dem Skript:</b> Wirkt eine Kraft auf mehrere Körper, so <b>verkleinert sie sich von Masse zu Masse</b> — umgangssprachlich: Ein Teil der Kraft wird «verbraucht». Deshalb ist die Kraft an der letzten Kupplung des Gepäckzugs am kleinsten.</p>'+
     '<p><b>Beispiel aus dem Skript (Situation 1):</b> 2 N ziehen 1 kg System → a = 2 m/s²; der Faden zieht am 0.8-kg-Wagen mit F_A = 0.8·2 = 1.6 N.</p>',
   tasks:[
-    {level:"schwer",gen:function(){var m1=pick([0.5,1,2,3]),m2=pick([0.2,0.5,1]),Fa=m2*10,a=Fa/(m1+m2),Fk=m1*a;return{q:"Ein Wägelchen (Masse "+F(m1,1)+" kg) ist über eine Rolle mit einem Zuggewicht der Masse "+F(m2,1)+" kg verbunden. Das System wird losgelassen (g ≈ 10 m/s², keine Reibung). a) Wie gross ist die Zugkraft? b) Welche Beschleunigung hat das System? c) Wie gross ist die Kraft, mit der der Faden am Wägelchen zieht?",hint:"Das Zuggewicht liefert F = m₂·g — aber sie muss die GESAMTE Masse (m₁+m₂) beschleunigen. Der Faden zieht nur am Wägelchen: F_A = m₁·a.",sol:steps(["<b>Zugkraft:</b> F = m₂·g = "+F(m2,1)+"·10 = "+P(Fa,1)+" N","<b>Beschleunigung:</b> a = F/(m₁+m₂) = "+F(Fa,1)+"/"+F(m1+m2,1)+" = "+P(a,2)+" m/s²","<b>Fadenkraft:</b> F_A = m₁·a = "+F(m1,1)+"·"+F(a,2)+" = "+P(Fk,2)+" N (sie beschleunigt nur den Wagen)"])};}}
+    {level:"schwer",gen:function(){var m1=pick([0.5,1,2,3]),m2=pick([0.2,0.5,1]),Fa=m2*10,a=Fa/(m1+m2),Fk=m1*a;return{r:[["a) Zugkraft",Fa,"N"],["b) Beschleunigung",a,"m/s²"],["c) Fadenkraft",Fk,"N"]],q:"Ein Wägelchen (Masse "+F(m1,1)+" kg) ist über eine Rolle mit einem Zuggewicht der Masse "+F(m2,1)+" kg verbunden. Das System wird losgelassen (g ≈ 10 m/s², keine Reibung). a) Wie gross ist die Zugkraft? b) Welche Beschleunigung hat das System? c) Wie gross ist die Kraft, mit der der Faden am Wägelchen zieht?",hint:"Das Zuggewicht liefert F = m₂·g — aber sie muss die GESAMTE Masse (m₁+m₂) beschleunigen. Der Faden zieht nur am Wägelchen: F_A = m₁·a.",sol:steps(["<b>Zugkraft:</b> F = m₂·g = "+F(m2,1)+"·10 = "+P(Fa,1)+" N","<b>Beschleunigung:</b> a = F/(m₁+m₂) = "+F(Fa,1)+"/"+F(m1+m2,1)+" = "+P(a,2)+" m/s²","<b>Fadenkraft:</b> F_A = m₁·a = "+F(m1,1)+"·"+F(a,2)+" = "+P(Fk,2)+" N (sie beschleunigt nur den Wagen)"])};}}
   ]},
 
 { id:"pd4", title:"D4 — Resultierende Kraft und Gewichtskraft",
@@ -1126,9 +1178,9 @@ window.__PHYSIK_GOALS = { physik: [
     steps(["F_G = 100·9.81 ≈ 981 N nach unten.","Seil zieht mit 1200 N → F_res = 1200 − 981 ≈ 219 N nach oben → a ≈ 2.2 m/s² nach oben.","Seil zieht nur mit 700 N → F_res ≈ 281 N nach unten → die Last beschleunigt nach <b>unten</b>.","Konstante Geschwindigkeit (a = 0) → F_res = 0 → das Seil zieht genau mit der Gewichtskraft."])+
     '<p><b>Merktabelle (Skript):</b> F_hoch &lt; F_G → Beschleunigung nach unten; F_hoch = F_G → keine Beschleunigung; F_hoch &gt; F_G → Beschleunigung nach oben.</p>',
   tasks:[
-    {level:"leicht",gen:function(){var m=pick([2,5,10,100]),Fg=m*10;return{q:"Wie gross ist die Gewichtskraft eines Körpers mit "+m+" kg auf der Erde (g ≈ 10 m/s²)? Und wie gross muss die Hubkraft sein, wenn er mit KONSTANTER Geschwindigkeit nach oben gehoben wird?",hint:"F_G = m·g. Bei konstanter Geschwindigkeit ist a = 0, also ist auch die resultierende Kraft 0.",sol:steps(["<b>Gewichtskraft:</b> F_G = m·g = "+m+"·10 = "+P(Fg,0)+" N","<b>Konstante Geschwindigkeit:</b> a = 0 → F_res = 0 → die Hubkraft ist genau so gross wie die Gewichtskraft: F_H = "+P(Fg,0)+" N"])};}},
-    {level:"mittel",gen:function(){var m=pick([2,5,10,100]),a=pick([1,2,3]),Fg=m*10,Fs=Fg+m*a;return{q:"Ein Kran hebt eine Last der Masse "+m+" kg (g ≈ 10 m/s²). Das Seil zieht mit "+Fs+" N nach oben. a) Wie gross ist die Gewichtskraft? b) Welche Beschleunigung hat die Last?",hint:"Resultierende Kraft = Seilkraft − Gewichtskraft. Dann F_res = m·a.",sol:steps(["<b>Gewichtskraft:</b> F_G = m·g = "+m+"·10 = "+P(Fg,0)+" N","<b>Resultierende:</b> F_res = F_S − F_G = "+Fs+" − "+Fg+" = "+P(m*a,0)+" N (nach oben)","<b>Beschleunigung:</b> a = F_res/m = "+P(a,1)+" m/s²"])};}},
-    {level:"schwer",gen:function(){var m=pick([2,5,10]),a=pick([1,2,3]),Fg=m*10,Fh=Fg-m*a;return{q:"Du hältst einen "+m+"-kg-Stein (g ≈ 10 m/s²) und lässt ihn mit "+a+" m/s² nach unten beschleunigen. Wie gross ist die Kraft, die du mit der Hand auf den Stein ausübst? Und wie gross wäre sie bei konstanter Geschwindigkeit?",hint:"Nach unten beschleunigen: Die Handkraft ist kleiner als die Gewichtskraft. F_res = F_G − F_Hand = m·a.",sol:steps(["<b>Gewichtskraft:</b> F_G = "+m+"·10 = "+P(Fg,0)+" N","<b>Bedingung:</b> F_G − F_Hand = m·a → F_Hand = F_G − m·a = "+Fg+" − "+(m*a),"F_Hand = "+P(Fh,0)+" N","<b>Konstante Geschwindigkeit:</b> a = 0 → F_Hand = F_G = "+P(Fg,0)+" N"])};}}
+    {level:"leicht",gen:function(){var m=pick([2,5,10,100]),Fg=m*10;return{r:[["Gewichtskraft",Fg,"N"],["Hubkraft",Fg,"N"]],q:"Wie gross ist die Gewichtskraft eines Körpers mit "+m+" kg auf der Erde (g ≈ 10 m/s²)? Und wie gross muss die Hubkraft sein, wenn er mit KONSTANTER Geschwindigkeit nach oben gehoben wird?",hint:"F_G = m·g. Bei konstanter Geschwindigkeit ist a = 0, also ist auch die resultierende Kraft 0.",sol:steps(["<b>Gewichtskraft:</b> F_G = m·g = "+m+"·10 = "+P(Fg,0)+" N","<b>Konstante Geschwindigkeit:</b> a = 0 → F_res = 0 → die Hubkraft ist genau so gross wie die Gewichtskraft: F_H = "+P(Fg,0)+" N"])};}},
+    {level:"mittel",gen:function(){var m=pick([2,5,10,100]),a=pick([1,2,3]),Fg=m*10,Fs=Fg+m*a;return{r:[["a) Gewichtskraft",Fg,"N"],["b) Beschleunigung",a,"m/s²"]],q:"Ein Kran hebt eine Last der Masse "+m+" kg (g ≈ 10 m/s²). Das Seil zieht mit "+Fs+" N nach oben. a) Wie gross ist die Gewichtskraft? b) Welche Beschleunigung hat die Last?",hint:"Resultierende Kraft = Seilkraft − Gewichtskraft. Dann F_res = m·a.",sol:steps(["<b>Gewichtskraft:</b> F_G = m·g = "+m+"·10 = "+P(Fg,0)+" N","<b>Resultierende:</b> F_res = F_S − F_G = "+Fs+" − "+Fg+" = "+P(m*a,0)+" N (nach oben)","<b>Beschleunigung:</b> a = F_res/m = "+P(a,1)+" m/s²"])};}},
+    {level:"schwer",gen:function(){var m=pick([2,5,10]),a=pick([1,2,3]),Fg=m*10,Fh=Fg-m*a;return{r:[["Handkraft",Fh,"N"],["Bei konstanter Geschwindigkeit",Fg,"N"]],q:"Du hältst einen "+m+"-kg-Stein (g ≈ 10 m/s²) und lässt ihn mit "+a+" m/s² nach unten beschleunigen. Wie gross ist die Kraft, die du mit der Hand auf den Stein ausübst? Und wie gross wäre sie bei konstanter Geschwindigkeit?",hint:"Nach unten beschleunigen: Die Handkraft ist kleiner als die Gewichtskraft. F_res = F_G − F_Hand = m·a.",sol:steps(["<b>Gewichtskraft:</b> F_G = "+m+"·10 = "+P(Fg,0)+" N","<b>Bedingung:</b> F_G − F_Hand = m·a → F_Hand = F_G − m·a = "+Fg+" − "+(m*a),"F_Hand = "+P(Fh,0)+" N","<b>Konstante Geschwindigkeit:</b> a = 0 → F_Hand = F_G = "+P(Fg,0)+" N"])};}}
   ]}
 
 ]};
@@ -1138,6 +1190,7 @@ if(typeof route==="function"){ try{ route(); }catch(e){} }
 
 </script>
 <script src="musik.js?v=1"></script>
-<script src="extras.js?v=8"></script>
+<script src="extras.js?v=9"></script>
+<script>if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>

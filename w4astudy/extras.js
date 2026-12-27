@@ -22,51 +22,109 @@ const W4N=window.W4A_NEU||null, emo=t=>W4N?"":t;
 
   const box=document.getElementById("app");
   function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
-  function make(t){
-    if(t.gen){ const g=t.gen(); return {q:g.q,sol:g.sol}; }
-    return {q:esc(t.q),sol:t.solution||""};
+  function make(t,g){
+    const m={ziel:g.id,titel:g.title,x:[]};
+    if(t.gen){ const a=t.gen(); return Object.assign(m,{q:a.q,sol:a.sol,r:a.r||null,tipp:/g ≈ 10/.test(a.q)}); }
+    return Object.assign(m,{q:esc(t.q),sol:t.solution||"",r:null});
   }
   /* pro Lernziel reihum eine Aufgabe, höchstens 10 */
   function pickTasks(id){
-    const pools=shuffle(goalsOf(id).map(g=>shuffle((g.tasks||[]).slice())));
+    const pools=shuffle(goalsOf(id).map(g=>shuffle((g.tasks||[]).map(t=>[t,g]))));
     const out=[];
     while(out.length<10 && pools.some(p=>p.length)){
-      pools.forEach(p=>{ if(out.length<10 && p.length){ const x=make(p.pop()); if(x.sol) out.push(x); } });
+      pools.forEach(p=>{ if(out.length<10 && p.length){ const x=make(...p.pop()); if(x.sol) out.push(x); } });
     }
     return out;
   }
-  function exam(id){
+  /* Der Stand bleibt gespeichert, damit ein Neuladen die Prüfung nicht löscht */
+  const DAUER=40*60;
+  let P=null, takt=0, zuletzt=0;
+  function merken(){ if(P) try{ localStorage.setItem("w4a_probe",JSON.stringify(P)); }catch(e){} }
+  function holen(id){ try{ const x=JSON.parse(localStorage.getItem("w4a_probe")); return x&&x.id===id&&Array.isArray(x.list)&&x.list.length?x:null; }catch(e){ return null; } }
+  function verlauf(){ try{ return JSON.parse(localStorage.getItem("w4a_probe_log"))||[]; }catch(e){ return []; } }
+  function mmss(n){ return String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0"); }
+  function anhalten(){ clearInterval(takt); takt=0; }
+  addEventListener("pagehide",merken);
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) merken(); });
+  function exam(id,neu){
+    anhalten();
     const e=examById(id); if(!e) return;
-    const list=pickTasks(id), res={};
+    P=(!neu&&holen(id))||{id:id,list:pickTasks(id),rest:DAUER,fertig:false};
+    const list=P.list, text=W4N?W4N.satz:t=>t;
     if(W4N){ setNav("pruefungen"); W4N.setzeFach(e); }
+    if(!list.length){ location.hash="#pruefung/"+id; return; }
     box.innerHTML='<header class="kopf">'+(W4N?W4N.zurueck("#pruefung/"+esc(id),e.subject):'<a class="backlink" href="#pruefung/'+esc(id)+'">← Zurück zu '+esc(e.subject)+'</a>')+
       '<div class="page-head"><h1>Probeprüfung '+esc(e.subject)+'</h1>'+
-      '<p class="sub">Löse jede Aufgabe auf Papier, öffne dann die Lösung und bewerte dich ehrlich.</p></div></header>'+
-      list.map((t,i)=>'<div class="task-card" data-i="'+i+'">'+(W4N?'<div class="task-kopf"><h2>Aufgabe '+(i+1)+'</h2></div><div class="task-q">'+W4N.satz(t.q)+'</div>':'<div class="task-q">Aufgabe '+(i+1)+': '+t.q+'</div>')+
-        '<button class="btn btn-primary btn-sm" data-a="sol">Lösung anzeigen</button>'+
-        '<div class="solution-box">'+(W4N?W4N.satz(t.sol):t.sol)+'<div class="grade"><button class="btn btn-line btn-sm" data-a="1">'+emo("✅ ")+'Richtig</button>'+
-        '<button class="btn btn-line btn-sm" data-a="0">'+emo("❌ ")+'Falsch</button></div></div></div>').join("")+
-      '<div class="stat probe-score" role="status"></div><button class="btn btn-ghost" data-a="new">Neue Probeprüfung</button>';
-    const score=box.querySelector(".probe-score");
-    function update(){
-      const n=Object.keys(res).length, r=Object.values(res).reduce((a,b)=>a+b,0);
-      score.textContent=n<list.length ? n+" von "+list.length+" Aufgaben bewertet" : "Ergebnis: "+r+" von "+list.length+" richtig ("+Math.round(r/list.length*100)+" %)";
+      '<p class="sub">'+list.length+' Aufgaben, 40 Minuten. Rechne auf Papier und trag deine Resultate ein. Die Lösungswege siehst du nach dem Abgeben.</p></div></header>'+
+      '<div class="probe-uhr"><span class="sr">Verbleibende Zeit </span><b></b><span class="probe-stand"></span></div>'+
+      '<div class="probe-ergebnis" tabindex="-1" hidden></div>'+
+      list.map((t,i)=>'<div class="task-card" data-i="'+i+'">'+(W4N?'<div class="task-kopf"><h2>Aufgabe '+(i+1)+'</h2></div><div class="task-q">'+text(t.q)+'</div>':'<div class="task-q">Aufgabe '+(i+1)+': '+t.q+'</div>')+
+        (t.r?resFelder(t.r):'<p class="probe-papier">Schreib deine Antwort auf Papier. Nach dem Abgeben vergleichst du sie mit der Lösung.</p>')+
+        '<div class="solution-box">'+text(t.sol)+'<div class="grade" role="group" aria-label="Aufgabe '+(i+1)+' bewerten"><button type="button" class="btn btn-line btn-sm" data-n="1">'+emo("✅ ")+'Richtig</button>'+
+        '<button type="button" class="btn btn-line btn-sm" data-n="0">'+emo("❌ ")+'Falsch</button></div></div></div>').join("")+
+      '<div class="knoepfe probe-ende"><button type="button" class="btn btn-primary" data-a="ab">Abgeben</button><button type="button" class="btn btn-ghost" data-a="neu">Neue Probeprüfung</button></div>';
+    const uhr=box.querySelector(".probe-uhr"), zeit=uhr.querySelector("b"), stand=uhr.querySelector(".probe-stand"), erg=box.querySelector(".probe-ergebnis"), ab=box.querySelector('[data-a="ab"]');
+    const karten=[...box.querySelectorAll(".task-card")];
+    function malen(){
+      zeit.textContent=P.rest>0?mmss(P.rest):"Zeit um";
+      uhr.classList.toggle("knapp",P.rest<=300);
+      const mit=list.filter(t=>t.r), n=mit.filter(t=>t.r.every((x,k)=>(t.x[k]||"").trim())).length;
+      stand.textContent=n+" von "+mit.length+" ausgefüllt";
     }
-    update();
-    box.querySelectorAll("[data-a]").forEach(b=>b.onclick=function(){
-      const a=b.dataset.a;
-      if(a==="new") return exam(id);
-      const card=b.closest(".task-card");
-      if(a==="sol"){ card.querySelector(".solution-box").classList.add("open"); b.hidden=true; return; }
-      res[card.dataset.i]=Number(a);
-      card.querySelectorAll(".grade button").forEach(x=>x.classList.toggle("chosen",x===b));
-      update();
+    function ergebnis(){
+      const offen=list.filter(t=>t.note===undefined).length, r=list.reduce((a,t)=>a+(t.note||0),0), n=list.length;
+      if(offen){ erg.innerHTML='<p class="probe-score">'+r+' von '+(n-offen)+' richtig</p><p>'+(offen===1?'Eine Aufgabe musst':offen+' Aufgaben musst')+' du noch selbst bewerten: Vergleich deine Antwort mit der Lösung.</p>'; return; }
+      const schwach=[...new Map(list.filter(t=>!t.note).map(t=>[t.ziel,t.titel])).entries()];
+      if(!P.gezaehlt){ P.gezaehlt=true; const l=verlauf(); l.push({id:id,d:Date.now(),r:r,n:n}); try{ localStorage.setItem("w4a_probe_log",JSON.stringify(l.slice(-20))); }catch(x){} }
+      else { const l=verlauf(), z=l.filter(x=>x.id===id).pop(); if(z){ z.r=r; z.n=n; try{ localStorage.setItem("w4a_probe_log",JSON.stringify(l)); }catch(x){} } }
+      merken();
+      const vor=verlauf().filter(x=>x.id===id).slice(0,-1).pop();
+      erg.innerHTML='<p class="probe-score">'+r+' von '+n+' richtig</p><p>Das wäre etwa die Note '+(r/n*5+1).toFixed(1)+', wenn jede Aufgabe gleich viel zählt.'+(vor?' Letztes Mal: '+vor.r+' von '+vor.n+'.':'')+'</p>'+
+        (schwach.length?'<h2>Schau dir das nochmals an</h2><ul>'+schwach.map(z=>'<li><a href="#lernziel/'+esc(id)+'/'+esc(z[0])+'">'+esc(z[1])+'</a></li>').join("")+'</ul>':'<p>Alles richtig. Du bist bereit.</p>');
+    }
+    function noten(){ karten.forEach((c,i)=>c.querySelectorAll("[data-n]").forEach(b=>{ const an=list[i].note===Number(b.dataset.n); b.classList.toggle("chosen",an); b.setAttribute("aria-pressed",String(an)); })); }
+    function auswerten(){
+      karten.forEach((c,i)=>{
+        const f=c.querySelector(".res-felder"), t=list[i];
+        if(f){ const w=resWerte(f,t.tipp); if(t.note===undefined) t.note=w.richtig===w.von?1:0; f.querySelectorAll("input").forEach(x=>{ x.readOnly=true; if(!x.value) x.closest(".res-feld").classList.add("nein"); }); }
+        const h=c.querySelector(".probe-papier"); if(h) h.hidden=true;
+        c.querySelector(".solution-box").classList.add("open");
+      });
+      ab.hidden=true; uhr.hidden=true; erg.hidden=false; noten(); ergebnis(); merken();
+    }
+    karten.forEach((c,i)=>{
+      c.querySelectorAll(".res-felder input").forEach(f=>{ const k=+f.dataset.k; f.value=list[i].x[k]||""; f.oninput=()=>{ list[i].x[k]=f.value; malen(); merken(); }; });
+      c.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ list[i].note=Number(b.dataset.n); noten(); ergebnis(); merken(); });
     });
+    ab.onclick=function(){
+      const leer=list.filter(t=>t.r&&!t.r.every((x,k)=>(t.x[k]||"").trim())).length;
+      if(leer&&P.rest>0&&ab.dataset.sure!=="1"){ ab.dataset.sure="1"; ab.textContent="Trotzdem abgeben"; return toast(leer===1?"Bei einer Aufgabe fehlt noch ein Resultat.":"Bei "+leer+" Aufgaben fehlt noch ein Resultat."); }
+      anhalten(); P.fertig=true; auswerten();
+      document.dispatchEvent(new CustomEvent("w4a-richtig"));
+      window.scrollTo(0,0); erg.focus({preventScroll:true});
+    };
+    const nb=box.querySelector('[data-a="neu"]');
+    nb.onclick=function(){
+      if(!P.fertig&&list.some(t=>t.x.some(v=>v))&&nb.dataset.sure!=="1"){ nb.dataset.sure="1"; nb.textContent="Sicher? Eingaben gehen verloren"; return; }
+      exam(id,true);
+    };
+    malen();
+    if(P.fertig) auswerten();
+    else {
+      zuletzt=Date.now(); merken();
+      takt=setInterval(()=>{
+        const jetzt=Date.now(), vorher=P.rest; P.rest=Math.max(0,P.rest-(jetzt-zuletzt)/1000); zuletzt=jetzt;
+        if(vorher>0&&P.rest<=0) toast("Die 40 Minuten sind um. Gib ab oder rechne in Ruhe fertig.");
+        malen();
+      },1000);
+    }
     window.scrollTo(0,0);
   }
   function hook(){
     const p=location.hash.slice(1).split("/");
+    if(takt){ merken(); anhalten(); }
     if(p[0]==="probe") return exam(p[1]);
+    P=null;
     if(!W4N && p[0]==="pruefung" && goalsOf(p[1]).some(g=>(g.tasks||[]).length)){
       const a=document.createElement("a");
       a.className="btn btn-primary probe-start"; a.href="#probe/"+p[1]; a.textContent="📝 Probeprüfung starten";
@@ -80,7 +138,7 @@ const W4N=window.W4A_NEU||null, emo=t=>W4N?"":t;
   hook();
 })();
 
-/* Lernserie: ein Tag zählt, sobald eine Lösung geöffnet wird */
+/* Lernserie: ein Tag zählt, sobald eine Lösung geöffnet oder ein Resultat richtig ist */
 (function(){
   const chip=document.createElement("div");
   chip.className="streak"; chip.setAttribute("role","status");
@@ -90,20 +148,23 @@ const W4N=window.W4A_NEU||null, emo=t=>W4N?"":t;
   function paint(){
     const s=load(), alive=s.last===day(0)||s.last===day(-1), n=alive?s.count:0;
     if(W4N) chip.innerHTML=W4N.ic("flamme")+n; else chip.textContent="🔥 "+n;
-    chip.title="Lernserie: "+n+(n===1?" Tag":" Tage")+(s.last===day(0)?" (heute erledigt)":" (öffne heute eine Lösung)");
+    chip.title="Lernserie: "+n+(n===1?" Tag":" Tage")+(s.last===day(0)?" (heute erledigt)":" (löse heute eine Aufgabe)");
     chip.setAttribute("aria-label",chip.title);
     chip.classList.toggle("done",s.last===day(0));
   }
   document.addEventListener("click",function(ev){
     const b=ev.target.closest("button");
-    if(!b || !/Lösung anzeigen/.test(b.textContent)) return;
+    if(b && /Lösung anzeigen/.test(b.textContent)) zaehlen();
+  },true);
+  document.addEventListener("w4a-richtig",zaehlen);
+  function zaehlen(){
     const s=load();
     if(s.last!==day(0)){
       const n=s.last===day(-1)?s.count+1:1;
       try{ localStorage.setItem("w4a_streak",JSON.stringify({last:day(0),count:n})); }catch(e){}
       paint(); toast(emo("🔥 ")+"Lernserie: "+n+(n===1?" Tag":" Tage"));
     }
-  },true);
+  }
   chip.onclick=function(){ toast(chip.title); };
   paint();
 })();

@@ -189,7 +189,7 @@ function aufgabe(t,i,offen){
   const q=satz(t.gen?s.q:esc(t.q)), tipp=satz(t.gen?s.hint:esc(t.hint||"")), sol=satz(t.gen?s.sol:(t.solution||""));
   return '<article class="task-card" data-ti="'+i+'"><div class="task-kopf"><h3>Aufgabe '+(i+1)+'</h3><span class="task-lvl"><span class="stufe s'+n+'" aria-hidden="true"><i></i><i></i><i></i></span>'+esc(lvl)+'</span>'+(t.gen&&!offen?'<button type="button" class="neu-knopf" data-akt="neu">'+ic("neu")+'Neue Zahlen</button>':'')+'</div>'+
     '<div class="task-q">'+q+'</div>'+
-    (offen?'':'<div class="knoepfe">'+(sol?'<button type="button" class="btn btn-primary btn-sm" data-akt="sol" aria-expanded="false">Lösung anzeigen</button>':'')+
+    (offen?'':resHTML(t.gen?s:null)+'<div class="knoepfe">'+(sol?'<button type="button" class="btn btn-primary btn-sm" data-akt="sol" aria-expanded="false">Lösung anzeigen</button>':'')+
       (tipp?'<button type="button" class="btn btn-ghost btn-sm" data-akt="tipp" aria-expanded="false">Tipp</button>':'')+'</div>'+
       (tipp?'<div class="hint-box">'+tipp+'</div>':''))+
     (sol?'<div class="solution-box'+(offen?' open':'')+'">'+sol+'</div>':'')+'</article>';
@@ -225,6 +225,7 @@ function lernziel(examId,goalId){
       const s=ST.state[k]=t.gen();
       app.querySelectorAll('.task-card[data-ti="'+k+'"]').forEach(c=>{
         c.querySelector(".task-q").innerHTML=satz(s.q);
+        const rf=c.querySelector("form.res"); if(rf) rf.outerHTML=resHTML(s);
         const h=c.querySelector(".hint-box"), l=c.querySelector(".solution-box"); if(h) h.innerHTML=satz(s.hint); if(l) l.innerHTML=satz(s.sol);
       });
       [["tipp",".hint-box","Tipp"],["sol",".solution-box","Lösung anzeigen"]].forEach(x=>{ const kn=karte.querySelector('[data-akt="'+x[0]+'"]'), k2=karte.querySelector(x[1]); if(k2) k2.classList.remove("open"); if(kn){ kn.textContent=x[2]; kn.setAttribute("aria-expanded","false"); } });
@@ -263,7 +264,7 @@ function formeln(){
       '<div class="sprung">'+teile.map(t=>'<button type="button" data-zu="f-'+t[0]+'">'+esc(t[1].name.replace(/ \(.*/,""))+'</button>').join("")+'<button type="button" data-zu="f-ablauf">Rechenweg</button></div></div></header>'+
     '<div class="regel"><b>An der Prüfung</b>Erlaubt ist eine handgeschriebene Formelsammlung mit Formeln, Zeichnungen und wenig Begleittext. Keine Aufgaben und keine Umformungen. Übe also, mit dieser Sammlung zu rechnen.</div>'+
     teile.map(t=>'<section class="gruppe" id="f-'+t[0]+'"><h2>'+esc(t[1].name)+'</h2><ul class="formeln">'+t[1].items.map(x=>'<li class="formel"><div>'+formelSatz(x.f)+'</div><h3>'+esc(x.d)+'</h3><p>'+tief(x.s)+(x.n?'<br><span class="tipp">'+tief(x.n)+'</span>':'')+'</p></li>').join("")+'</ul></section>').join("")+
-    '<section class="gruppe" id="f-ablauf"><h2>So rechnest du an der Prüfung</h2><ol class="ablauf"><li><span>Formel algebraisch aufschreiben, so wie sie in deiner Sammlung steht.</span></li><li><span>Formel nach der gesuchten Grösse umlösen.</span></li><li><span>Werte einsetzen. Geschwindigkeiten vorher in m/s umrechnen (km/h ÷ 3,6).</span></li><li><span>Ausrechnen, Einheiten kontrollieren und das Resultat mit Einheit angeben.</span></li></ol>'+
+    '<section class="gruppe" id="f-ablauf"><h2>So rechnest du an der Prüfung</h2><ol class="ablauf"><li><span>Formel algebraisch aufschreiben, so wie sie in deiner Sammlung steht.</span></li><li><span>Formel nach der gesuchten Grösse umlösen.</span></li><li><span>Werte einsetzen. Geschwindigkeiten vorher in m/s umrechnen (km/h ÷ 3.6).</span></li><li><span>Ausrechnen, Einheiten kontrollieren und das Resultat mit Einheit angeben.</span></li></ol>'+
     '<p class="nachsatz">Ohne sichtbaren Lösungsweg gibt es keine Teilpunkte. Lerne die Konzepte, nicht die Aufgaben auswendig.</p></section>';
   app.querySelectorAll("[data-zu]").forEach(b=>b.onclick=()=>document.getElementById(b.dataset.zu).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}));
 }

@@ -1,0 +1,16 @@
+{
+  "name": "W4astudy",
+  "short_name": "W4astudy",
+  "description": "Lernziele, Erklärungen, Übungen und Prüfungstermine für die W4a.",
+  "lang": "de-CH",
+  "id": "/w4astudy/",
+  "start_url": "/w4astudy/",
+  "scope": "/w4astudy/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#2F5BD7",
+  "icons": [
+    { "src": "/favicon.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.jpg", "sizes": "512x512", "type": "image/jpeg" }
+  ]
+}
