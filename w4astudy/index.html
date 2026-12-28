@@ -24,7 +24,7 @@ r.dataset.design=d==="klassisch"||d==="ruhig"?d:"neu";
 if(r.dataset.design==="neu"){document.querySelector("meta[name=viewport]").content+=", viewport-fit=cover";var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="";l.href="fonts/gabarito.woff2";document.head.appendChild(l)}})(document.documentElement)</script>
 <link rel="stylesheet" id="css-neu" href="neu.css?v=4">
 <link rel="stylesheet" href="ueben.css?v=2">
-<link rel="stylesheet" href="spiel.css?v=1">
+<link rel="stylesheet" href="spiel.css?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="W4astudy">
 <style id="css-alt">
@@ -402,7 +402,7 @@ document.getElementById(document.documentElement.dataset.design==="neu"?"css-alt
 <audio id="bgMusic" preload="none"></audio>
 
 <script src="aufgaben.js?v=1"></script>
-<script src="neu.js?v=4"></script>
+<script src="neu.js?v=5"></script>
 <script>
 "use strict";
 /* ================= Konfiguration ================= */
@@ -1243,7 +1243,7 @@ if(typeof route==="function"){ try{ route(); }catch(e){} }
 </script>
 <script src="musik.js?v=1"></script>
 <script src="extras.js?v=11"></script>
-<script src="spiel.js?v=1"></script>
+<script src="spiel.js?v=2"></script>
 <script>if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>

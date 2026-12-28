@@ -113,7 +113,7 @@ function dashboard(){
     knoepfe='<div class="knoepfe">'+weiterKnopf(n)+'</div>';
   }else{
     satz='<span>Alles</span> <span>geschafft</span>'; info='<p class="held-info">Im Moment steht keine Prüfung an.</p>';
-    knoepfe='<div class="knoepfe"><a class="btn btn-jetzt" href="#spiel">Eine Runde Kugelflug</a></div>';
+    knoepfe='<div class="knoepfe"><a class="btn btn-jetzt" href="#spiel">Eine Runde Pausenflitzer</a></div>';
   }
   let erstesMal=false; try{ erstesMal=!sessionStorage.getItem("w4a_affe"); sessionStorage.setItem("w4a_affe","1"); }catch(e){}
   app.innerHTML='<section class="held voll"><div class="innen zwei"><div class="held-text"><h1>'+satz+'</h1>'+info+knoepfe+'</div>'+
@@ -296,7 +296,7 @@ function seite(p){
   gezeichnet=alsText(new Date());
   setzeFach(null);
   if(SEITEN[p[0]]) return SEITEN[p[0]](p[1],p[2],p[3]);
-  if(p[0]==="hausaufgaben"||p[0]==="spiel"||(p[0]==="probe"&&examById(p[1]))) return; /* zeichnet extras.js */
+  if(p[0]==="hausaufgaben"||p[0]==="spiel"||p[0]==="kugelflug"||(p[0]==="probe"&&examById(p[1]))) return; /* zeichnet extras.js oder spiel.js */
   return dashboard();
 }
 /* offener Tab über Mitternacht: Tage und Kalender neu zeichnen */

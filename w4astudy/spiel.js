@@ -1,4 +1,5 @@
-/* Spiel: Kugelflug. Der Affe fliegt in seiner Kugel zwischen Stiften durch und sammelt Bananen.
+/* Spiele. #spiel lädt das 3D-Laufspiel (flitzer.js), #kugelflug ist das 2D-Spiel hier.
+   Kugelflug: Der Affe fliegt in seiner Kugel zwischen Stiften durch und sammelt Bananen.
    Alles wird auf ein Feld von 400 x 600 gezeichnet und in festen Schritten (1/120 s) gerechnet,
    damit es auf jedem Gerät gleich schnell läuft. */
 (function(){
@@ -276,8 +277,17 @@ function bild(jetzt){
   while(run.rest>=.5&&run){ schritt(.5); run.rest-=.5; }
   malen();
 }
-function halt(){ cancelAnimationFrame(raf); raf=0; run=null; zustand="aus"; }
+function halt(){ if(dreiD) dreiD.schliesse(); cancelAnimationFrame(raf); raf=0; run=null; zustand="aus"; }
 function lauf(){ cancelAnimationFrame(raf); zuletzt=performance.now(); raf=requestAnimationFrame(bild); }
+
+/* ---------- 3D-Spiel nachladen ---------- */
+let dreiD=null;
+function view3d(){
+  halt(); setNav("spiel"); Object.assign(stand,lesen());
+  box.innerHTML='<div class="page-head sp-kopf"><h1>Pausenflitzer</h1><p class="sub">Das Spiel lädt …</p></div><div class="fl-feld laedt"></div>';
+  import("./flitzer.js?v=1").then(m=>{ if(location.hash!=="#spiel") return; dreiD=m; m.oeffne(box,{stand,merken,figuren:FIGUREN,banane:bananeSVG,tonAn,ton,ruettel}); })
+    .catch(e=>{ console.warn(e); if(location.hash!=="#spiel") return; box.innerHTML='<div class="page-head"><h1>Pausenflitzer</h1><p class="sub">'+(navigator.onLine===false?"Zum ersten Laden brauchst du Internet.":"Dein Gerät kann das 3D-Spiel nicht anzeigen.")+' <a href="#kugelflug">Spiel stattdessen Kugelflug.</a></p></div>'; });
+}
 
 /* ---------- Bildschirme ---------- */
 function auf(){ return AUFGABEN[stand.aufgabe]; }
@@ -287,7 +297,7 @@ function zeige(html,klasse){ el.fo.className="sp-tafel "+klasse; el.fo.innerHTML
 function start(){
   zustand="start"; run=neuerLauf(); el.hud.hidden=true;
   zeige('<p class="sp-werte"><span>Rekord <b>'+rekord()+'</b></span><span>'+bananeSVG+'<b>'+stand.bananen+'</b><span class="sp-sr"> Bananen</span></span></p>'+aufgabeHTML()+
-    '<div class="sp-knoepfe"><button type="button" class="btn btn-primary" id="fstart" data-sp="los">Spielen</button><button type="button" class="btn btn-line" data-sp="figuren">Figuren</button>'+tonKnopf()+'</div>',"unten");
+    '<div class="sp-knoepfe"><button type="button" class="btn btn-primary" id="fstart" data-sp="los">Spielen</button><button type="button" class="btn btn-line" data-sp="figuren">Figuren</button>'+tonKnopf()+'<a class="btn btn-line breit" href="#spiel">Zum 3D-Spiel</a></div>',"unten");
   lauf();
 }
 function los(){
@@ -340,7 +350,7 @@ function waehle(id){
 }
 
 function view(){
-  halt(); setNav("spiel"); if(!kopf.src) kopf.src="kopf.webp?v=1";
+  halt(); setNav("spiel"); Object.assign(stand,lesen()); if(!kopf.src) kopf.src="kopf.webp?v=1";
   box.innerHTML='<div class="page-head sp-kopf"><h1>Kugelflug</h1><p class="sub">Tippe, damit die Kugel steigt. Genau durch die Mitte gibt doppelte Punkte.</p></div>'+
     '<div class="sp-feld" id="ffeld"><canvas id="fc" role="img" aria-label="Spielfeld Kugelflug"></canvas>'+
     '<div class="sp-hud" id="fhud" hidden><span class="sp-bananen">'+bananeSVG+'<span id="fb">0</span></span><span class="sp-punkte" id="fs">0</span><span class="sp-hinweis" id="fq" role="status"></span></div>'+
@@ -365,12 +375,12 @@ function view(){
   requestAnimationFrame(()=>{ if(el.feld&&innerWidth<900&&el.feld.getBoundingClientRect().bottom>innerHeight-60) el.feld.scrollIntoView({block:"end"}); });
 }
 document.addEventListener("keydown",ev=>{
-  if(location.hash!=="#spiel"||!run||ev.target.closest&&ev.target.closest("input,select,textarea,dialog")) return;
+  if(location.hash!=="#kugelflug"||!run||ev.target.closest&&ev.target.closest("input,select,textarea,dialog")) return;
   if((ev.code==="Space"||ev.code==="ArrowUp")&&zustand==="spiel"){ ev.preventDefault(); if(!ev.repeat) flug(); }
   if(ev.code==="KeyP"||ev.code==="Escape"){ if(zustand==="spiel") pause(); else if(zustand==="pause") weiter(); }
 });
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) pause(); });
-function hook(){ const an=location.hash==="#spiel"; document.body.classList.toggle("on-game",an); if(an) view(); else halt(); }
+function hook(){ const h=location.hash; document.body.classList.toggle("on-game",h==="#spiel"||h==="#kugelflug"); if(h==="#spiel") view3d(); else if(h==="#kugelflug") view(); else halt(); }
 window.addEventListener("hashchange",hook);
 hook();
 })();
