@@ -86,21 +86,21 @@ const W4N=window.W4A_NEU||null, emo=t=>W4N?"":t;
     function auswerten(){
       karten.forEach((c,i)=>{
         const f=c.querySelector(".res-felder"), t=list[i];
-        if(f){ const w=resWerte(f,t.tipp); if(t.note===undefined) t.note=w.richtig===w.von?1:0; f.querySelectorAll("input").forEach(x=>{ x.readOnly=true; if(!x.value) x.closest(".res-feld").classList.add("nein"); }); }
+        if(f){ const w=resWerte(f,t.tipp); if(t.note===undefined) t.note=w.richtig===w.von?1:0; f.querySelectorAll(".res-feld").forEach(x=>{ const da=x.querySelector("input:checked,input[type=text]"); x.querySelectorAll("input").forEach(y=>{ if(y.type==="radio") y.disabled=true; else y.readOnly=true; }); if(!da||!da.value) x.classList.add("nein"); }); }
         const h=c.querySelector(".probe-papier"); if(h) h.hidden=true;
         c.querySelector(".solution-box").classList.add("open");
       });
       ab.hidden=true; uhr.hidden=true; erg.hidden=false; noten(); ergebnis(); merken();
     }
     karten.forEach((c,i)=>{
-      c.querySelectorAll(".res-felder input").forEach(f=>{ const k=+f.dataset.k; f.value=list[i].x[k]||""; f.oninput=()=>{ list[i].x[k]=f.value; malen(); merken(); }; });
+      c.querySelectorAll(".res-felder input").forEach(f=>{ const k=+f.dataset.k; if(f.type==="radio") f.checked=f.value===list[i].x[k]; else f.value=list[i].x[k]||""; f.oninput=()=>{ list[i].x[k]=f.value; malen(); merken(); }; });
       c.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ list[i].note=Number(b.dataset.n); noten(); ergebnis(); merken(); });
     });
     ab.onclick=function(){
       const leer=list.filter(t=>t.r&&!t.r.every((x,k)=>(t.x[k]||"").trim())).length;
       if(leer&&P.rest>0&&ab.dataset.sure!=="1"){ ab.dataset.sure="1"; ab.textContent="Trotzdem abgeben"; return toast(leer===1?"Bei einer Aufgabe fehlt noch ein Resultat.":"Bei "+leer+" Aufgaben fehlt noch ein Resultat."); }
       anhalten(); P.fertig=true; auswerten();
-      document.dispatchEvent(new CustomEvent("w4a-richtig"));
+      document.dispatchEvent(new CustomEvent("w4a-richtig",{detail:{probe:id,n:list.filter(t=>t.note).length}}));
       window.scrollTo(0,0); erg.focus({preventScroll:true});
     };
     const nb=box.querySelector('[data-a="neu"]');

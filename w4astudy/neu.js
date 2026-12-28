@@ -118,7 +118,7 @@ function dashboard(){
   let erstesMal=false; try{ erstesMal=!sessionStorage.getItem("w4a_affe"); sessionStorage.setItem("w4a_affe","1"); }catch(e){}
   app.innerHTML='<section class="held voll"><div class="innen zwei"><div class="held-text"><h1>'+satz+'</h1>'+info+knoepfe+'</div>'+
       '<div class="buehne" aria-hidden="true"><div class="affe'+(wt>4?" links":"")+(erstesMal?" neu-da":"")+'" style="--spalte:'+wt+'"><img src="affe.webp?v=1" alt="" width="680" height="536"></div></div></div></section>'+
-    '<div class="plan voll"><div class="innen zwei">'+kalender(exams,ha)+agenda(kommend,ha.sort((a,b)=>a.date.localeCompare(b.date)))+'</div></div>';
+    '<div class="plan voll"><div class="innen zwei">'+kalender(exams,ha)+'<div class="spalte">'+planHTML()+agenda(kommend,ha.sort((a,b)=>a.date.localeCompare(b.date)))+'</div></div></div>';
 }
 function uhr(datum){
   const v=cdValues(deadlineOf(datum));
@@ -187,14 +187,14 @@ let ST=null;
 function aufgabe(t,i,offen){
   const s=ST.state[i], lvl=t.level||"mittel", n={leicht:1,mittel:2,schwer:3}[lvl]||2;
   const q=satz(t.gen?s.q:esc(t.q)), tipp=satz(t.gen?s.hint:esc(t.hint||"")), sol=satz(t.gen?s.sol:(t.solution||""));
-  return '<article class="task-card" data-ti="'+i+'"><div class="task-kopf"><h3>Aufgabe '+(i+1)+'</h3><span class="task-lvl"><span class="stufe s'+n+'" aria-hidden="true"><i></i><i></i><i></i></span>'+esc(lvl)+'</span>'+(t.gen&&!offen?'<button type="button" class="neu-knopf" data-akt="neu">'+ic("neu")+'Neue Zahlen</button>':'')+'</div>'+
+  return '<article class="task-card" data-ti="'+i+'"><div class="task-kopf"><h3>Aufgabe '+(i+1)+'</h3><span class="task-lvl"><span class="stufe s'+n+'" aria-hidden="true"><i></i><i></i><i></i></span>'+esc(lvl)+'</span>'+(t.gen&&!offen?'<button type="button" class="neu-knopf" data-akt="neu">'+ic("neu")+(t.frage?'Andere Frage':'Neue Zahlen')+'</button>':'')+'</div>'+
     '<div class="task-q">'+q+'</div>'+
     (offen?'':resHTML(t.gen?s:null)+'<div class="knoepfe">'+(sol?'<button type="button" class="btn btn-primary btn-sm" data-akt="sol" aria-expanded="false">Lösung anzeigen</button>':'')+
       (tipp?'<button type="button" class="btn btn-ghost btn-sm" data-akt="tipp" aria-expanded="false">Tipp</button>':'')+'</div>'+
       (tipp?'<div class="hint-box">'+tipp+'</div>':''))+
     (sol?'<div class="solution-box'+(offen?' open':'')+'">'+sol+'</div>':'')+'</article>';
 }
-function lernziel(examId,goalId){
+function lernziel(examId,goalId,tab){
   const e=examById(examId), goals=e?goalsOf(e.id):[], i=goals.findIndex(g=>g.id===goalId), g=goals[i];
   if(!g){ app.innerHTML='<div class="page-head"><h1>Dieses Lernziel gibt es nicht</h1><p class="sub"><a href="#lernziele">Alle Lernziele ansehen</a></p></div>'; return; }
   setNav("lernziele"); setzeFach(e);
@@ -219,6 +219,7 @@ function lernziel(examId,goalId){
     if(fokus) b.focus();
   }
   tabs.forEach((b,k)=>{ b.onclick=()=>zeige(b); b.onkeydown=ev=>{ const s=ev.key==="ArrowRight"?1:ev.key==="ArrowLeft"?-1:0; if(s){ ev.preventDefault(); zeige(tabs[(k+s+3)%3],true); } }; });
+  const start=tabs.find(b=>b.dataset.tab===tab); if(start) zeige(start);
   app.querySelectorAll("#tab-aufgaben [data-akt]").forEach(b=>b.onclick=function(){
     const karte=b.closest(".task-card"), k=+karte.dataset.ti, t=tasks[k];
     if(b.dataset.akt==="neu"){
@@ -229,7 +230,7 @@ function lernziel(examId,goalId){
         const h=c.querySelector(".hint-box"), l=c.querySelector(".solution-box"); if(h) h.innerHTML=satz(s.hint); if(l) l.innerHTML=satz(s.sol);
       });
       [["tipp",".hint-box","Tipp"],["sol",".solution-box","Lösung anzeigen"]].forEach(x=>{ const kn=karte.querySelector('[data-akt="'+x[0]+'"]'), k2=karte.querySelector(x[1]); if(k2) k2.classList.remove("open"); if(kn){ kn.textContent=x[2]; kn.setAttribute("aria-expanded","false"); } });
-      return toast("Neue Zahlen, neue Runde.");
+      return toast(t.frage?"Neue Frage.":"Neue Zahlen, neue Runde.");
     }
     const auf=karte.querySelector(b.dataset.akt==="sol"?".solution-box":".hint-box").classList.toggle("open");
     b.setAttribute("aria-expanded",String(auf));
@@ -294,7 +295,7 @@ let gezeichnet="";
 function seite(p){
   gezeichnet=alsText(new Date());
   setzeFach(null);
-  if(SEITEN[p[0]]) return SEITEN[p[0]](p[1],p[2]);
+  if(SEITEN[p[0]]) return SEITEN[p[0]](p[1],p[2],p[3]);
   if(p[0]==="hausaufgaben"||p[0]==="spiel"||(p[0]==="probe"&&examById(p[1]))) return; /* zeichnet extras.js */
   return dashboard();
 }

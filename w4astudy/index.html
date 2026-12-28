@@ -22,8 +22,8 @@
 (function(r){var d;try{d=localStorage.getItem("w4a_design2")}catch(e){}
 r.dataset.design=d==="klassisch"||d==="ruhig"?d:"neu";
 if(r.dataset.design==="neu"){document.querySelector("meta[name=viewport]").content+=", viewport-fit=cover";var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="";l.href="fonts/gabarito.woff2";document.head.appendChild(l)}})(document.documentElement)</script>
-<link rel="stylesheet" id="css-neu" href="neu.css?v=2">
-<link rel="stylesheet" href="ueben.css?v=1">
+<link rel="stylesheet" id="css-neu" href="neu.css?v=3">
+<link rel="stylesheet" href="ueben.css?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="W4astudy">
 <style id="css-alt">
@@ -407,7 +407,8 @@ document.getElementById(document.documentElement.dataset.design==="neu"?"css-alt
 <button id="musicBtn" class="music-btn" aria-label="Musik an/aus" title="Entspannte Lernmusik an/aus"><span>🎵</span></button>
 <audio id="bgMusic" preload="none"></audio>
 
-<script src="neu.js?v=3"></script>
+<script src="aufgaben.js?v=1"></script>
+<script src="neu.js?v=4"></script>
 <script>
 "use strict";
 /* ================= Konfiguration ================= */
@@ -514,16 +515,18 @@ setInterval(()=>{
 },1000);
 
 /* ================= Eigenes Resultat prüfen =================
-   Aufgaben liefern r:[[Name, Wert, Einheit, kannNegativSein], ...] */
+   Aufgaben liefern r:[[Name, Wert, Einheit, kannNegativSein, Auswahl, Ablesetoleranz], ...]
+   Bei einer Auswahl ist Wert die Nummer der richtigen Antwort. */
 const RES=[];
 function zahl(t){
   const m=/^[-+]?(\d+\.?\d*|\.\d+)/.exec(String(t).replace(/[\s'’]/g,"").replace(/[−–]/g,"-").replace(",","."));
   return m?{x:parseFloat(m[0]),stellen:(m[0].split(".")[1]||"").length,ziffern:m[0].replace(/[^\d]/g,"").replace(/^0+/,"").length}:null;
 }
 function pruefe(text,r,g10){
+  if(r[4]) return text===""?{ok:false,leer:true}:+text===r[1]?{ok:true}:{ok:false,tipp:(r[4][+text]||[])[1]||"Das stimmt nicht."};
   const z=zahl(text), w=r[1]; if(!z) return {ok:false,leer:true};
   const ab=Math.abs(z.x-w), rel=w?ab/Math.abs(w):ab, nah=(a,b)=>Math.abs(a-b)<=Math.abs(b)*0.01+1e-9;
-  if(rel<=0.01+1e-9||(z.ziffern>1&&ab<=0.5*Math.pow(10,-z.stellen)+1e-9)) return {ok:true};
+  if(rel<=(r[5]||0.01)+1e-9||(z.ziffern>1&&ab<=0.5*Math.pow(10,-z.stellen)+1e-9)) return {ok:true};
   if(w&&nah(z.x,-w)) return {ok:false,tipp:"Der Betrag stimmt, aber das Vorzeichen nicht."};
   if(rel<=0.05) return {ok:false,tipp:"Fast. Runde erst ganz am Schluss"+(g10?" und rechne mit g = 10 m/s².":".")};
   if(/^k?m\/[sh]$/.test(r[2])&&(nah(z.x,w*3.6)||nah(z.x,w/3.6))) return {ok:false,tipp:"Hast du km/h und m/s verwechselt? Gefragt ist "+r[2]+"."};
@@ -531,7 +534,7 @@ function pruefe(text,r,g10){
 }
 function resFelder(r){
   const id=RES.push(r)-1;
-  return '<div class="res-felder" data-res="'+id+'">'+r.map((x,i)=>'<label class="res-feld"><span>'+esc(x[0])+'</span><span class="res-ein"><input type="text" inputmode="'+(x[3]?"text":"decimal")+'" autocomplete="off" data-k="'+i+'" aria-describedby="rm'+id+'"><i>'+esc(x[2])+'</i></span></label>').join("")+'</div>';
+  return '<div class="res-felder" data-res="'+id+'">'+r.map((x,i)=>x[4]?'<fieldset class="res-feld res-wahl" data-k="'+i+'"><legend>'+esc(x[0])+'</legend>'+x[4].map((o,n)=>'<label><input type="radio" name="w'+id+'_'+i+'" value="'+n+'" data-k="'+i+'"><span>'+esc(o[0])+'</span></label>').join("")+'</fieldset>':'<label class="res-feld"><span>'+esc(x[0])+'</span><span class="res-ein"><input type="text" inputmode="'+(x[3]?"text":"decimal")+'" autocomplete="off" data-k="'+i+'" aria-describedby="rm'+id+'"><i>'+esc(x[2])+'</i></span></label>').join("")+'</div>';
 }
 function resHTML(s){
   if(!s||!s.r) return "";
@@ -540,11 +543,11 @@ function resHTML(s){
 /* wertet alle Felder aus und färbt sie; ergibt {richtig, leer, tipps} */
 function resWerte(box,g10){
   const r=RES[+box.dataset.res], out={richtig:0,leer:0,von:r.length,tipps:[]};
-  box.querySelectorAll("input").forEach(f=>{
-    const x=r[+f.dataset.k], e=pruefe(f.value,x,g10), feld=f.closest(".res-feld");
+  box.querySelectorAll(".res-feld").forEach(feld=>{
+    const f=feld.querySelector("input:checked")||feld.querySelector("input"), x=r[+f.dataset.k], e=pruefe(x[4]&&!f.checked?"":f.value,x,g10);
     feld.classList.toggle("ja",e.ok); feld.classList.toggle("nein",!e.ok&&!e.leer);
-    if(e.ok||e.leer) f.removeAttribute("aria-invalid"); else f.setAttribute("aria-invalid","true");
-    if(e.ok) out.richtig++; else if(e.leer) out.leer++; else out.tipps.push((r.length>1?x[0]+": ":"")+e.tipp);
+    if(!x[4]){ if(e.ok||e.leer) f.removeAttribute("aria-invalid"); else f.setAttribute("aria-invalid","true"); }
+    if(e.ok) out.richtig++; else if(e.leer) out.leer++; else out.tipps.push((r.length>1?x[0].replace(/\?$/,"")+": ":"")+e.tipp);
   });
   return out;
 }
@@ -554,9 +557,61 @@ document.addEventListener("submit",ev=>{
   const w=resWerte(f.querySelector(".res-felder"),f.dataset.g==="1"), m=f.querySelector(".res-meldung");
   const alle=w.richtig===w.von;
   m.className="res-meldung"+(alle?" ja":w.tipps.length?" nein":"");
-  m.textContent=alle?"Richtig!":w.leer===w.von?"Gib zuerst dein Resultat als Zahl ein.":w.tipps.length?w.tipps.join(" "):w.richtig+" von "+w.von+" richtig. Es fehlt noch etwas.";
-  if(alle){ if(document.activeElement&&f.contains(document.activeElement)) document.activeElement.blur(); document.dispatchEvent(new CustomEvent("w4a-richtig")); }
+  m.textContent=alle?"Richtig!":w.leer===w.von?(f.querySelector("input[type=text]")?"Gib zuerst dein Resultat als Zahl ein.":"Wähl zuerst eine Antwort aus."):w.tipps.length?w.tipps.join(" "):w.richtig+" von "+w.von+" richtig. Es fehlt noch etwas.";
+  if(alle){ if(document.activeElement&&f.contains(document.activeElement)) document.activeElement.blur(); if(!f.dataset.fertig){ f.dataset.fertig="1"; document.dispatchEvent(new CustomEvent("w4a-richtig",{detail:1})); } }
 });
+
+/* geänderte Eingabe: alte Bewertung wegnehmen */
+document.addEventListener("input",ev=>{ const f=ev.target.closest&&ev.target.closest("form.res .res-feld"); if(f) f.classList.remove("ja","nein"); });
+
+/* ================= Lernplan =================
+   Verteilt die offenen Lernziele der nächsten Prüfung auf die Tage bis dahin.
+   Der letzte Tag ist frei für Probeprüfung und Wiederholen. Der Tagesplan bleibt den ganzen Tag gleich. */
+const AUFGABEN_PRO_TAG=3, ZIELE_PRO_TAG=4;
+function planTag(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function planLesen(){ try{ return JSON.parse(localStorage.getItem("w4a_plan"))||{}; }catch(e){ return {}; } }
+function planMerken(p){ try{ localStorage.setItem("w4a_plan",JSON.stringify(p)); }catch(e){} }
+function kurzTitel(t){ return t.replace(/^D?\d+(\.\d+)?\s+[—–-]\s+/,""); }
+function verteile(ids,tage){ /* möglichst gleichmässig, vorne eher mehr */
+  const out=[]; let k=0; for(let i=0;i<tage;i++){ const n=Math.ceil((ids.length-k)/(tage-i)); const m=Math.min(n,ZIELE_PRO_TAG); out.push(ids.slice(k,k+m)); k+=m; } return out;
+}
+function lernplan(){
+  const jetzt=new Date(), heute=new Date(jetzt.getFullYear(),jetzt.getMonth(),jetzt.getDate()), key=planTag(heute);
+  const e=allExams().find(x=>x.date>key); if(!e) return null;
+  const goals=goalsOf(e.id); if(!goals.length) return null;
+  const t=e.date.split("-").map(Number), bis=Math.round((new Date(t[0],t[1]-1,t[2])-heute)/86400000); /* Tage inkl. heute, ohne Prüfungstag */
+  const offen=goals.filter(g=>!goalDone(g.id)).map(g=>g.id), lerntage=Math.max(1,bis-1);
+  let p=planLesen();
+  if(p.tag!==key||p.exam!==e.id||p.datum!==e.date){
+    p={tag:key,exam:e.id,datum:e.date,heute:bis>1||offen.length?verteile(offen,lerntage)[0]:[],geloest:p.tag===key?p.geloest||0:0,probe:false,formeln:p.exam===e.id&&!!p.formeln};
+    planMerken(p);
+  }
+  p.heute=p.heute.filter(id=>goals.some(g=>g.id===id));
+  const rest=offen.filter(id=>!p.heute.includes(id)), spaeter=[];
+  if(bis>1){ const v=lerntage>1?verteile(rest,lerntage-1):[];
+    for(let i=1;i<bis;i++) spaeter.push({d:new Date(heute.getFullYear(),heute.getMonth(),heute.getDate()+i),ids:v[i-1]||[],letzter:i===bis-1}); }
+  return {e:e,p:p,goals:goals,spaeter:spaeter,letzter:bis===1,zuviel:rest.length-spaeter.reduce((a,x)=>a+x.ids.length,0)};
+}
+function planHTML(){
+  const l=lernplan(); if(!l) return "";
+  const probeZuerst=l.zuviel>0;
+  const id=esc(l.e.id), titel=x=>esc(kurzTitel(l.goals.find(g=>g.id===x).title)), punkte=[];
+  if(probeZuerst) punkte.push([l.p.probe,"#probe/"+esc(l.e.id),"Probeprüfung machen","Sie zeigt dir, was du noch nicht kannst"]);
+  l.p.heute.forEach(x=>punkte.push([goalDone(x),"#lernziel/"+id+"/"+esc(x),titel(x),"Erklärung lesen und als verstanden markieren"]));
+  const ziel=l.p.heute[l.p.heute.length-1]||(l.goals.find(g=>!goalDone(g.id))||l.goals[new Date().getDate()%l.goals.length]).id, n=Math.min(l.p.geloest,AUFGABEN_PRO_TAG);
+  if(!l.letzter) punkte.push([n>=AUFGABEN_PRO_TAG,"#lernziel/"+id+"/"+esc(ziel)+"/aufgaben",AUFGABEN_PRO_TAG+" Aufgaben richtig lösen",n+" von "+AUFGABEN_PRO_TAG+" geschafft"]);
+  if(!probeZuerst&&(l.letzter||!l.p.heute.length)) punkte.push([l.p.probe,"#probe/"+id,"Probeprüfung machen","40 Minuten, mit Note"]);
+  const fertig=punkte.every(x=>x[0]), wt=d=>d.toLocaleDateString("de-CH",{weekday:"short",day:"numeric",month:"numeric"});
+  return '<section class="lernplan"><h2>Heute für '+esc(l.e.subject)+'</h2><ul>'+punkte.map(x=>'<li><a href="'+x[1]+'"'+(x[0]?' class="ja"':'')+'><span class="lp-punkt" aria-hidden="true"></span><span><b>'+x[2]+'</b><small>'+(x[0]?"Erledigt":x[3])+'</small></span></a></li>').join("")+
+    (l.e.id==="physik"&&l.spaeter.length<=3?'<li><label class="'+(l.p.formeln?"ja":"")+'"><input type="checkbox" id="lpFormeln"'+(l.p.formeln?" checked":"")+'><span><b>Formelsammlung von Hand schreiben</b><small>Sie ist an der Prüfung erlaubt</small></span></label></li>':'')+'</ul>'+
+    (fertig?'<p class="lp-fertig">Für heute bist du fertig.</p>':'')+
+    (probeZuerst?'<p class="lp-rest">'+(l.zuviel===1?'Ein weiteres Lernziel ist':l.zuviel+' weitere Lernziele sind')+' noch offen. Für alles reicht die Zeit kaum: Nimm zuerst, was in der Probeprüfung falsch war.</p>':'')+
+    (l.spaeter.length?'<details><summary>Plan bis zur Prüfung</summary><dl>'+l.spaeter.map(s=>'<div><dt>'+wt(s.d)+'</dt><dd>'+(s.letzter?"Probeprüfung und wiederholen":s.ids.length?s.ids.map(titel).join(", "):"Aufgaben üben")+'</dd></div>').join("")+'<div><dt>'+wt(new Date(l.e.date+"T12:00:00"))+'</dt><dd><b>Prüfung '+esc(l.e.subject)+'</b></dd></div></dl></details>':'')+'</section>';
+}
+document.addEventListener("w4a-richtig",ev=>{ const l=lernplan(); if(!l) return; const d=ev.detail||{};
+  if(d.probe===l.e.id) l.p.probe=true;
+  l.p.geloest=(l.p.geloest||0)+(typeof ev.detail==="number"?ev.detail:d.n||0); planMerken(l.p); });
+document.addEventListener("change",ev=>{ if(ev.target.id!=="lpFormeln") return; const l=lernplan(); if(l){ l.p.formeln=ev.target.checked; planMerken(l.p); ev.target.closest("label").classList.toggle("ja",ev.target.checked); } });
 
 /* ================= Ansichten ================= */
 function examCard(e){
@@ -606,6 +661,7 @@ function viewDashboard(){
       }).join("")+'</div></section>';
   }
 
+  html += planHTML();
   html += '<div class="grid cols-3">'+
     '<div class="stat"><div class="big">'+upcoming.length+'</div><div class="lab">kommende Prüfungen</div></div>'+
     '<div class="stat"><div class="big">'+exams.filter(e=>goalsOf(e.id).length>0).length+'</div><div class="lab">Prüfungen mit Lernzielen</div></div>'+
@@ -679,7 +735,7 @@ function videoHTML(v){
   return '<figure class="goal-video"><video controls playsinline preload="none" width="1920" height="1080" poster="'+esc(v.poster)+'" aria-label="'+esc(v.title)+'"><source src="'+esc(v.src)+'" type="video/mp4">Dein Browser kann das Video nicht abspielen.</video>'+
     '<figcaption><b>'+esc(v.title)+'</b><br>'+esc(v.text)+'</figcaption></figure>';
 }
-function viewLernziel(examId,goalId){
+function viewLernziel(examId,goalId,tab){
   const e = examById(examId); const g = goalsOf(examId).find(x=>x.id===goalId);
   if(!e||!g){ app.innerHTML='<div class="page-head"><h1>Lernziel nicht gefunden</h1></div>'; return; }
   setNav("lernziele");
@@ -694,7 +750,7 @@ function viewLernziel(examId,goalId){
     let btns='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">';
     if(hint) btns+='<button class="btn btn-ghost btn-sm" onclick="w4aTaskBtn(this,\'hint\')">Hinweis anzeigen</button>';
     if(sol) btns+='<button class="btn btn-primary btn-sm" onclick="w4aTaskBtn(this,\'sol\')">Lösung anzeigen</button>';
-    if(t.gen) btns+='<button class="btn btn-line btn-sm" onclick="w4aTaskBtn(this,\'new\')">🔄 Neue Zahlen</button>';
+    if(t.gen) btns+='<button class="btn btn-line btn-sm" onclick="w4aTaskBtn(this,\'new\')">🔄 '+(t.frage?"Andere Frage":"Neue Zahlen")+'</button>';
     btns+='</div>';
     return '<div class="task-card" data-ti="'+i+'"><span class="task-lvl '+lvl+'">'+lvl+'</span>'+
       '<div class="task-q">Aufgabe '+(i+1)+': '+q+'</div>'+(pre?'':resHTML(st))+btns+
@@ -725,6 +781,7 @@ function viewLernziel(examId,goalId){
     b.classList.add("active");
     ["erklaerung","aufgaben","loesungen"].forEach(t=>document.getElementById("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
   }));
+  if(tab){ const b=document.querySelector('.goal-tab[data-tab="'+CSS.escape(tab)+'"]'); if(b) b.click(); }
   const vid = document.querySelector(".goal-video video"), music = document.getElementById("bgMusic");
   if(vid && music){ /* Hintergrundmusik pausiert, solange das Video läuft */
     let resume=false;
@@ -748,7 +805,7 @@ window.w4aTaskBtn = function(btn,act){
     const rf=card.querySelector("form.res"); if(rf) rf.outerHTML=resHTML(cur.state[i]);
     const hb=card.querySelector(".hint-box"); if(hb){ hb.innerHTML=cur.state[i].hint; hb.classList.remove("open"); }
     const sb=card.querySelector(".solution-box"); if(sb){ sb.innerHTML=cur.state[i].sol; sb.classList.remove("open"); }
-    toast("Neue Zahlen — noch eine Runde! 🎲");
+    toast(t.frage?"Neue Frage 🎲":"Neue Zahlen — noch eine Runde! 🎲");
   }
 };
 
@@ -966,7 +1023,7 @@ function route(){
   if(parts[0]==="pruefungen") return viewPruefungen();
   if(parts[0]==="pruefung") return viewPruefung(parts[1]);
   if(parts[0]==="lernziele") return viewLernziele();
-  if(parts[0]==="lernziel") return viewLernziel(parts[1],parts[2]);
+  if(parts[0]==="lernziel") return viewLernziel(parts[1],parts[2],parts[3]);
   if(parts[0]==="vorschlagen") return viewVorschlagen(parts[1]);
   if(parts[0]==="formeln") return viewFormeln();
   if(parts[0]==="benachrichtigungen") return viewBenachrichtigungen();
@@ -1045,7 +1102,6 @@ window.__PHYSIK_GOALS = { physik: [
     '<p><b>Negatives Vorzeichen:</b> Nimmt die Geschwindigkeit ab (Bremsen), ist a negativ — man spricht dann von der <b>Bremsverzögerung</b>.</p>'+
     '<p>Und: Ein schnelles Auto mit <b>konstanter</b> Geschwindigkeit hat die Beschleunigung <b>null</b> — beschleunigt ist nicht schnell!</p>',
   tasks:[
-    {level:"leicht",q:"Welche Aussage zur Beschleunigung ist korrekt?\nA: Die Beschleunigung ist die Strecke, die in einer bestimmten Zeit zurückgelegt wird.\nB: Die Beschleunigung ist die Änderung der Geschwindigkeit in einer gewissen Zeit.\nC: Die Beschleunigung ist die Zeit, die für eine Geschwindigkeitsänderung nötig ist.\nD: Die Beschleunigung ist proportional zur Geschwindigkeit.",hint:"Denk an die Definition: Änderungsrate der Geschwindigkeit.",solution:"<p><b>B ist korrekt.</b> Die Beschleunigung gibt an, um wie viel sich die Geschwindigkeit pro Sekunde ändert (Einheit m/s²).</p><p>A beschreibt den Weg, C die Zeit — und D ist falsch: Ein sehr schnelles Auto kann konstant schnell fahren, dann ist a = 0.</p>"},
     {level:"mittel",gen:function(){var v100=pick([100,120,200]),t=pick([2,2.5,3,5,8,10]),v=v100/3.6,a=v/t;return{r:[["Beschleunigung",a,"m/s²"]],q:"Ein Auto beschleunigt aus dem Stand auf "+v100+" km/h — in "+t+" s. Wie gross ist seine (mittlere) Beschleunigung in m/s²?",hint:"Erst km/h → m/s (÷3.6), dann a = Δv/Δt.",sol:steps(["<b>Umrechnen:</b> "+v100+" km/h ÷ 3.6 = "+F(v,2)+" m/s","<b>Formel:</b> a = Δv/Δt = (v − v₀)/Δt","<b>Einsetzen:</b> a = "+F(v,2)+" / "+t+" = "+P(a,2)+" m/s²"])};}}
   ]},
 
@@ -1185,12 +1241,14 @@ window.__PHYSIK_GOALS = { physik: [
 
 ]};
 
+/* Verständnisfragen zuerst, Diagramme danach (aufgaben.js) */
+(window.__PHYSIK_GOALS.physik).forEach(function(g){ const m=(window.W4A_MEHR||{})[g.id]||[]; g.tasks=m.filter(t=>t.frage).concat(g.tasks||[],m.filter(t=>!t.frage)); });
 if(typeof route==="function"){ try{ route(); }catch(e){} }
 })();
 
 </script>
 <script src="musik.js?v=1"></script>
-<script src="extras.js?v=9"></script>
+<script src="extras.js?v=10"></script>
 <script>if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>
